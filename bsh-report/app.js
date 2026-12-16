@@ -216,7 +216,7 @@ function groups(field,ref=old){
  return [...new Set([...Object.keys(now[field]),...Object.keys(ref[field])])].map(k=>[k,now[field][k]||empty,ref[field][k]||empty]).sort((a,b)=>b[1][0]-a[1][0]||b[2][0]-a[2][0]);
 }
 function breakdown(field){
- const isType=field==='types',rows=groups(field).slice(0,5),max=rows[0][1][0];
+ const nTypes=Math.max(5,groups('types').filter(r=>r[1][0]||r[2][0]).length),isType=field==='types',rows=(isType?groups(field).filter(r=>r[1][0]||r[2][0]):groups(field)).slice(0,nTypes),max=rows[0][1][0];
  $(field).innerHTML=`<div class="flex"><h2>${isType?'By page type':'By country'}</h2><button class="textlink" data-dialog="${field}" aria-label="View all ${isType?'page types':'countries'}">View all</button></div><p class="sub">Google clicks · ${isType?'All page types':'All pages by searcher location'}</p>`+
  table([isType?'Page type':'Country','Clicks','Change'],rows.map(([name,a,b])=>`<tr><td><div class="rowlabel">${isType?icon(typeIcons[name]):flag(name)}${isType?`<button class="typelink" data-toptype="${esc(name)}" title="See the top ${esc(typeNames[name].toLowerCase())}">${esc(typeNames[name])}</button>`:esc(name)}<span class="mini"><i style="width:${100*a[0]/max}%"></i></span></div></td><td>${count(a[0])}</td><td class="${tone(a[0]-b[0])}" title="${count(b[0])} previously · ${diffpct(a[0],b[0])}">${signed(a[0]-b[0])}</td></tr>`));
 }
