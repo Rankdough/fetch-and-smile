@@ -307,8 +307,6 @@ body.nofull{overflow:hidden}
 .htable th,.htable td{text-align:right;padding:9px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
 .htable th:first-child,.htable td:first-child{text-align:left;white-space:normal}
 .htable thead th{color:var(--ink);font-weight:700;border-bottom:2px solid var(--ink);font-size:.84rem}
-.htable td.hsub{padding-left:30px}
-.htable tr.hhead td{font-weight:700}
 .htable tr.htotal td{background:#f1f6f4;font-weight:700}
 .htable .up{color:var(--up);font-weight:700}.htable .loss{color:var(--loss);font-weight:700}
 .whybtn{font:inherit;font-size:.8rem;font-weight:600;color:#55686a;text-decoration:underline;text-underline-offset:3px;background:none;border:0;padding:2px 0 2px 8px;cursor:pointer;width:44px;text-align:right}
