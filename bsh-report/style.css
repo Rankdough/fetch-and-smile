@@ -237,3 +237,22 @@ body:has(dialog[open]){overflow:hidden}
 .trend.full .fullbtn{background:#144d40;border-color:#144d40;color:#fff}
 body.nofull{overflow:hidden}
 @media(max-width:560px){.fullbtn span{display:none}.fullbtn{margin-left:6px;padding:7px}}
+
+.yoy{padding:var(--pad);margin-bottom:18px}
+.yoy .flex{gap:12px;flex-wrap:wrap}
+.yoy .sub{max-width:1100px}
+.yoylegend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:.84rem;min-height:1.3em}
+.yoylegend .dot,#yoytip .dot{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px}
+#yoygraph{position:relative;height:340px;margin:12px 0 8px;touch-action:pan-y}
+#yoygraph>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+#yoygraph text{font:400 12px Inter,Arial,sans-serif;fill:var(--muted)}
+.yoyempty{display:flex;align-items:center;justify-content:center;height:100%;color:var(--muted);font-size:.9rem}
+#yoytip{min-width:230px}#yoytip .yoysmall{color:#b9cfc9;font-size:.74rem;margin-top:1px;justify-content:flex-end}
+#yoynumbers summary{cursor:pointer;font-size:.84rem;color:#3f5450;padding:4px 0}
+.yoytable{max-height:300px;overflow:auto;margin:8px 0}
+.yoytable table{width:100%;border-collapse:collapse;font-size:.82rem}
+.yoytable th,.yoytable td{text-align:right;padding:6px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+.yoytable th:first-child,.yoytable td:first-child{text-align:left}
+.yoytable th{position:sticky;top:0;background:#fff;color:var(--muted);font-weight:600}
+@media(max-width:560px){#yoygraph{height:260px}}
+@media print{#yoynumbers{display:none}}

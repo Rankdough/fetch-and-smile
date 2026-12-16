@@ -7,6 +7,7 @@
 <meta name="robots" content="noindex,nofollow">
 <link rel="stylesheet" href="style.css">
 <script defer src="data.js"></script><script defer src="live.js"></script><script defer src="app.js"></script>
+<script defer src="yoy.js"></script>
 </head>
 <body>
 <header><div class="wrap bar">
@@ -32,6 +33,14 @@
 <section class="box traffic"><div class="flex"><h2>All traffic</h2><button class="textlink" data-dialog="channels">All channels</button></div>
 <div id="channels"></div></section>
 </div>
+<section class="box yoy" id="yoy">
+<div class="flex"><h2>Clicks against last year, blog vs rest of the site</h2><div class="segments" role="group" aria-label="Group clicks by"><button data-yoy="monthly">Monthly</button><button data-yoy="weekly">Weekly</button><button data-yoy="daily">Daily</button></div></div>
+<p class="sub">Each point is clicks against the same weekdays a year earlier, 364 days back, so a Monday is compared with a Monday. Single days jump around, so read the direction, not one point. Below the dark line means fewer clicks than last year.</p>
+<div class="yoylegend" id="yoylegend"></div>
+<div id="yoygraph" tabindex="0" role="group" aria-label="Year on year click change chart. Use the arrow keys to view individual points."></div>
+<details id="yoynumbers"></details>
+<p class="sub" id="yoynote"></p>
+</section>
 <div class="pair">
 <section class="box list" id="types"></section><section class="box list" id="countries"></section>
 </div>

@@ -251,6 +251,7 @@ function refresh(){
  document.querySelector('.intro').dataset.period=reportPeriod;
  $('range').title=period(now);$('compare').title='Compared with '+period(old);
  renderCards();renderChannels();trend();breakdown('types');breakdown('countries');moves();
+ if(window.Yoy)Yoy.render();
 }
 function showView(scope,key){
  if(picked(scope)&&!(now.days[scope]&&old.days[scope])){
@@ -413,6 +414,7 @@ $('liveaction').onclick=()=>{
 $('liverefresh').onclick=()=>{if(Live.reload())refresh()};
 refresh();showStatus();
 Live.start().then(()=>refresh());
+addEventListener('DOMContentLoaded',()=>window.Yoy&&Yoy.render());
 new ResizeObserver(drawGraph).observe($('graph'));
 window.addEventListener('beforeprint',drawGraph);
 window.addEventListener('afterprint',drawGraph);
