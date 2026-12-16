@@ -156,7 +156,11 @@ var Live=(function(){
   const terms=[];
   for(const [k,x] of a.queries){const y=b.queries.get(k);if(y&&x[1]>=n&&y[1]>=n)terms.push([k,'Query',x,y])}
   terms.sort((p,s)=>s[2][1]-p[2][1]);
-  return Object.assign({},b,{movers:picked,queries:terms.slice(0,120),aiMovers:[]});
+  const top={},rank=(p,s)=>s[2][0]-p[2][0]||s[2][1]-p[2][1];
+  const allRows=[...a.pages.keys()].map(k=>[k,classify(k),cell(a.pages.get(k)),cell(b.pages.get(k))]).sort(rank);
+  top.all=allRows.slice(0,10);
+  for(const t of Object.keys(TYPES))top[t]=allRows.filter(r=>r[1]===t).slice(0,10);
+  return Object.assign({},b,{movers:picked,queries:terms.slice(0,120),aiMovers:[],top});
  }
  const raw={};
  function period(n,which){

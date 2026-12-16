@@ -44,6 +44,13 @@
 <div class="pair">
 <section class="box list" id="types"></section><section class="box list" id="countries"></section>
 </div>
+<section class="box top" id="toppages">
+<button class="tophead" id="toptoggle" aria-expanded="false" aria-controls="topbody"><span><h2>Top pages</h2><span class="sub" id="topsub"></span></span><span class="topbtn"><span id="toplabel">Show</span><i data-icon="down"></i></span></button>
+<div id="topbody" hidden>
+<div class="segments toptabs" id="toptabs" role="group" aria-label="Page type"></div>
+<div id="toptable"></div>
+</div>
+</section>
 <section class="box list moves" id="changes">
 <div class="flex moveshead"><h2>Page changes</h2><div class="segments" id="direction" role="group" aria-label="Sort by change"><button data-dir="1">Top gains</button><button data-dir="-1">Top declines</button></div></div>
 <div class="flex movefilter"><div class="scopeinfo" id="periodText"></div><label class="select small"><select id="pageType" aria-label="Filter pages by type"></select><i data-icon="down"></i></label></div>

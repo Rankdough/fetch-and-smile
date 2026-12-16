@@ -261,3 +261,15 @@ body.nofull{overflow:hidden}
 .kpi .share b{color:var(--ink);font-weight:700}
 .kpi[aria-pressed=true] .share{color:#cfe5de}.kpi[aria-pressed=true] .share b{color:#fff}
 .cards{align-items:stretch}
+
+.top{margin-bottom:18px;padding:0}
+.tophead{display:flex;align-items:center;justify-content:space-between;gap:14px;width:100%;padding:17px var(--pad);text-align:left;border-radius:15px}
+.tophead h2{display:inline;margin-right:10px}.tophead .sub{margin:0}
+.tophead:hover .topbtn{background:#f1f5f3}
+.topbtn{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border:1px solid var(--line);border-radius:999px;font-size:.82rem;font-weight:700;color:var(--dark);white-space:nowrap}
+.topbtn svg{width:15px;height:15px;transition:transform .15s}
+.tophead[aria-expanded=true] .topbtn svg{transform:rotate(180deg)}
+#topbody{padding:0 var(--pad) 17px}
+.toptabs{display:flex;flex-wrap:wrap;width:fit-content;max-width:100%;margin-bottom:10px}
+#toptable{overflow-x:auto}
+@media print{#topbody{display:block!important}.topbtn{display:none}}

@@ -257,7 +257,26 @@ function refresh(){
  $('range').title=period(now);$('compare').title='Compared with '+period(old);
  renderCards();renderChannels();trend();breakdown('types');breakdown('countries');moves();
  if(window.Yoy)Yoy.render();
+ topPages();
 }
+const topState={type:'all',more:false};
+function topPages(){
+ const names={all:'All pages',Blog:'Blog',City:'Cities',University:'Universities','Property & area':'Properties & areas',Country:'Countries',Homepage:'Homepage',Other:'Other pages'};
+ const rank=(p,s)=>s[2][0]-p[2][0]||s[2][1]-p[2][1];
+ const src=old.top||(()=>{const all=old.movers.slice().sort(rank),o={all:all.slice(0,10)};for(const t of Object.keys(names))if(t!=='all')o[t]=all.filter(r=>r[1]===t).slice(0,10);return o})();
+ if(!(src[topState.type]||[]).length)topState.type='all';
+ $('topsub').textContent='By Google clicks · '+reportPeriod;
+ $('toptabs').innerHTML=Object.entries(names).filter(([k])=>(src[k]||[]).length).map(([k,v])=>`<button data-top="${esc(k)}" aria-pressed="${k===topState.type}">${v}</button>`).join('');
+ const list=src[topState.type]||[],shown=list.slice(0,topState.more?10:5);
+ const rows=shown.map(([url,type,x,y],i)=>`<tr><td>${link(url)}</td>${tr(x[0],y[0])}<td class="${tone(x[0]-y[0])}">${diffpct(x[0],y[0])}</td><td>${count(x[1])}</td><td>${rankCell(x[2],y[2])}</td></tr>`);
+ $('toptable').innerHTML=!list.length?'<p class="sub">No pages with clicks in this period.</p>':table(['Page','Clicks','Before','Change','Change %','Impressions','Avg. pos.'],rows,'movetable')+`<div class="pager"><span aria-live="polite">Top ${shown.length} of ${list.length}${old.top?'':' · saved data lists pages whose clicks changed'}</span><div>${list.length>5?`<button id="topmore">${topState.more?'Show top 5':'Show all '+list.length}</button>`:''}</div></div>`;
+}
+document.addEventListener('click',e=>{
+ const t=e.target.closest('#toptoggle');
+ if(t){const open=$('topbody').hidden;$('topbody').hidden=!open;t.setAttribute('aria-expanded',String(open));$('toplabel').textContent=open?'Hide':'Show';return}
+ const b=e.target.closest('[data-top]');if(b){topState.type=b.dataset.top;topState.more=false;topPages();document.querySelector('[data-top="'+CSS.escape(topState.type)+'"]')?.focus({preventScroll:true});return}
+ if(e.target.closest('#topmore')){topState.more=!topState.more;topPages();$('topmore')?.focus({preventScroll:true})}
+});
 function showView(scope,key){
  if(picked(scope)&&!(now.days[scope]&&old.days[scope])){
   if(live)Live.loadScope(state.n,state.cmp,scope).then(ok=>{if(ok)showView(scope,key)});
