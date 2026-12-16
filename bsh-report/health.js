@@ -1,10 +1,11 @@
 // Page type health: which page types are up or down against the comparison, and why.
 var Health=(function(){
  const NAMES={Blog:'Blog pages',City:'City pages',University:'University pages',Property:'Property pages',Area:'Area pages',Homepage:'Homepage',Country:'Country pages',Other:'Other pages',tr:'Turkish subfolder',ja:'Japanese subfolder'};
- const ORDER=['City','University','Property','Area','Homepage','Country','Other','tr','ja'];
+ const ORDER=['City','University','Property','Area','Homepage','Country','Other'];
  let rows=[],asked=0,open=false;
  const then=()=>state.cmp==='yoy'?'last year':'the previous period';
- const group=path=>inLang(path,'ja')?'ja':inLang(path,'tr')?'tr':Live.classify(path);
+ const group=path=>Live.classify(path);
+ const inGroup=(path,key)=>key==='tr'||key==='ja'?inLang(path,key):group(path)===key;
  const pc=(a,b)=>b?100*(a-b)/b:null;
  const pctText=(a,b)=>b?signed(pc(a,b),v=>dec(v,Math.abs(pc(a,b))<10?1:0)+'%'):a?'new':'0%';
  const change=(a,b)=>`<span class="${tone(a-b)}">${signed(a-b)}${b?' ('+pctText(a,b)+')':a?', new':''}</span>`;
@@ -27,9 +28,10 @@ var Health=(function(){
   }
   row('rest','Rest of the site, everything that is not the blog',all[0]-c(A,'Blog'),all[1]-c(B,'Blog'),{total:true,head:true});
   row('all','All pages',all[0],all[1],{why:true,total:true,head:true});
+  for(const l of ['tr','ja']){const s=P=>{let t=0;for(const [k,m] of P)if(inLang(k,l))t+=m.c;return t},x=s(now.pages),y=s(old.pages);if(x||y)row(l,'Of which '+NAMES[l]+', all page types',x,y,{why:true,sub:true,cut:true})}
   if(brand){
-   row('brand','Branded searches, with Best Student Halls in them',brand.curr[0],brand.old[0],{why:true,sub:true});
-   row('nonbrand','Non branded searches, hidden searches included',all[0]-brand.curr[0],all[1]-brand.old[0],{why:true,sub:true});
+   row('brand','Of which branded searches, with Best Student Halls in them',brand.curr[0],brand.old[0],{why:true,sub:true,cut:true});
+   row('nonbrand','Of which non branded searches, hidden searches included',all[0]-brand.curr[0],all[1]-brand.old[0],{why:true,sub:true,cut:true});
   }
   r.all=all;r.fresh=fresh;r.old0=old0;
   return r;
@@ -42,7 +44,7 @@ var Health=(function(){
    const add=rows.filter(r=>r.fresh);
    t+=` That figure includes ${count(add.reduce((s,r)=>s+r.a,0))} clicks from groups with none ${then()}: ${add.map(r=>NAMES[r.key]+' '+count(r.a)).join(', ')}. Leave those out and the pages that had clicks ${then()} are ${dir(est.a,est.b)} (${count(est.b)} to ${count(est.a)}).`;
   }
-  const movers=rows.filter(r=>r.sub&&r.why&&!r.fresh&&r.key!=='brand'&&r.key!=='nonbrand'&&r.b).sort((p,s)=>Math.abs(s.a-s.b)-Math.abs(p.a-p.b)).slice(0,2);
+  const movers=rows.filter(r=>r.sub&&r.why&&!r.fresh&&!r.cut&&r.b).sort((p,s)=>Math.abs(s.a-s.b)-Math.abs(p.a-p.b)).slice(0,2);
   if(movers.length)t+=' '+movers.map(r=>NAMES[r.key]+': '+dir(r.a,r.b)).join('. ')+'.';
   const br=get('brand');
   if(br)t+=` Branded searches bring ${dec(100*br.a/all[0])}% of clicks (${count(br.b)} to ${count(br.a)}). Non branded is everything else, so it includes the searches Google hides.`;
@@ -53,7 +55,7 @@ var Health=(function(){
   $('healthtable').innerHTML=`<div class="htable"><table><thead><tr><th scope="col">Page type</th><th scope="col">This period</th><th scope="col">${state.cmp==='yoy'?'Same days last year':'Previous period'}</th><th scope="col">Change in clicks</th><th scope="col">Share of all clicks</th></tr></thead><tbody>${rows.filter(r=>open||r.head).map(r=>`<tr class="${r.total?'htotal ':''}${r.head?'hhead':''}"><td class="${r.sub?'hsub':''}">${esc(r.name)}</td><td>${count(r.a)}</td><td>${count(r.b)}</td><td>${change(r.a,r.b)}${r.why?` <button class="whybtn" data-why="${esc(r.key)}" aria-label="Why did ${esc(r.name)} change?">Why?</button>`:'<span class="whygap"></span>'}</td><td>${all[0]?Math.round(100*r.a/all[0])+'%':'N/A'}</td></tr>`).join('')}</tbody></table></div>
 <div class="hfoot"><button class="topbtn" id="healthtoggle" aria-expanded="${open}">${open?'Hide detail':'Show every page type'}${icon('down')}</button>${open?'':`<span>${rows.length-rows.filter(r=>r.head).length} more rows: each page type, new groups, branded and non branded</span>`}</div>${open?`<div class="hread"><b>How to read it.</b> ${esc(story())}</div>`:''}`;
   $('healthnote').hidden=!open;
-  $('healthnote').textContent=`Clicks, ${period(now)} against ${period(old)}. Rows add up page by page, so All pages can differ a little from the Google clicks card. Turkish and Japanese pages sit in their own rows, not in the page type rows. Area pages are the ${AREAS.count} listed in the sitemap on ${AREAS.date}.`;
+  $('healthnote').textContent=`Clicks, ${period(now)} against ${period(old)}. Every figure uses Google's page by page count, so the page types add up to All pages and All pages matches the Google clicks card. The rows under All pages are other ways to cut the same total: Turkish and Japanese pages are already inside their page type rows. Area pages are the ${AREAS.count} listed in the sitemap on ${AREAS.date}.`;
  }
  document.addEventListener('click',e=>{if(e.target.closest('#healthtoggle')){open=!open;draw()}});
  function render(){
@@ -108,7 +110,7 @@ var Health=(function(){
  }
  async function why(key){
   const row=rows.find(r=>r.key===key);if(!row)return;
-  const pick=pages=>key==='all'?pages:key==='brand'||key==='nonbrand'?null:new Map([...pages].filter(([k])=>group(k)===key));
+  const pick=pages=>key==='all'?pages:key==='brand'||key==='nonbrand'?null:new Map([...pages].filter(([k])=>inGroup(k,key)));
   const pn=pick(now.pages),po=pick(old.pages);
   $('modalHeading').textContent='Why: '+row.name;
   $('body').innerHTML=`<p>${count(row.b)} to ${count(row.a)} clicks, ${esc(period(now))} against ${esc(period(old))}.</p><p class="sub">Checking Search Console for this group…</p>`;

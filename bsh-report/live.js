@@ -92,7 +92,7 @@ var Live=(function(){
   if(!p||typeof p!=='object')throw {code:'tool_error',message:'Unexpected answer from Search Console'};
   return Array.isArray(p.rows)?p.rows:[];
  }
- const q=(r,extra)=>call(Object.assign({siteUrl:SITE,startDate:r.start,endDate:r.end,dataState:'final',type:'web'},extra));
+ const q=(r,extra)=>call(Object.assign({siteUrl:SITE,startDate:r.start,endDate:r.end,dataState:'final',type:'web',aggregationType:'byPage'},extra));
  async function paged(r,dimension,limit,maxPages,stopAtZero){
   let out=[];
   for(let i=0;i<maxPages;i++){
@@ -248,7 +248,7 @@ var Live=(function(){
   if(g==='brand')return [{dimension:'query',operator:'includingRegex',expression:BRAND}];
   if(g==='nonbrand')return [{dimension:'query',operator:'excludingRegex',expression:BRAND}];
   if(LANG[g])return [LANG[g]];
-  if(TYPES[g])return [...TYPES[g],NOLANG];
+  if(TYPES[g])return TYPES[g];
   return null;
  }
  const side={};

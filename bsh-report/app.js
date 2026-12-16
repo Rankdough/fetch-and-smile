@@ -304,7 +304,7 @@ function detail(name){
   body+=`<h3>Google Search Console</h3>
   <p>Finalised web search data for beststudenthalls.com through ${datestr(now.end)}. Each comparison uses the same dates last year or the same number of days immediately before the selected period.</p>
   <p>The blog includes URLs containing /blog/. We subtract its clicks from the site total. For these dates, ${count(total(now).clicks)} minus ${count(total(now,'blog').clicks)} gives ${count(total(now,'noBlog').clicks)} clicks outside the blog.</p>
-  <p>Search Console counts results differently when grouped by page. The page rows total ${count(sum(Object.values(now.types).map(r=>r[0])))} clicks. For impressions, click-through rate outside the blog we use the direct page filter. Properties and areas share a URL pattern, so they appear together.</p>
+  <p>Live figures use Search Console's page by page count, so the cards, the page types and the tables add up to the same total. Search Console's own overview counts by site and shows a slightly lower number: for 17 Nov to 14 Dec 2026 it shows 7,515 clicks against 7,554 page by page. The saved snapshot uses the by site count.</p>
   <h3>Rankings and locations</h3><p>Keyword rankings come from Ahrefs Rank Tracker, on the Authority &amp; keywords tab.</p>
   <p>Country means where the search took place. Page filters returned incomplete country totals, so the country table covers the whole site. The chart filter also sets the page changes filter. The overview cards and other tables keep their own labels.</p>
   <h3>All traffic and AI</h3>
@@ -340,7 +340,7 @@ function detail(name){
  }else{
   const term=name==='queries',types=name==='types';
   title=term?'Search terms':types?'Google clicks by page type':'Google clicks by country';
-  body+=term?`<p>${old.queries.length} high-impression terms found in both top 1,500 query lists, with at least ${state.n} impressions in each period. Sorted by current impressions.</p>`:types?'<p>Search Console counts clicks separately for each URL. Their sum can exceed the site total. Properties and areas share a URL pattern.</p>':'<p>All pages, grouped by searcher location. Includes countries with clicks or more than 25 impressions in either period.</p>';
+  body+=term?`<p>${old.queries.length} high-impression terms found in both top 1,500 query lists, with at least ${state.n} impressions in each period. Sorted by current impressions.</p>`:types?'<p>Each page sits in one page type, so the rows add up to the Google clicks total.</p>':'<p>All pages, grouped by searcher location. Includes countries with clicks or more than 25 impressions in either period.</p>';
   if(!types)body+=`<input type="search" id="filter" aria-label="Search ${term?'keywords':'countries'}" placeholder="Search ${term?'keywords':'countries'}">`;
   body+=`<div id="results"></div>`;
  }
