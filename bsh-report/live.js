@@ -79,7 +79,7 @@ var Live=(function(){
 
  const wait=ms=>new Promise(r=>setTimeout(r,ms));
  async function call(input,fresh){
-  const opts={cache:{staleTime:since?Math.max(0,Date.now()-since):fresh?36e5:216e5,gcTime:864e5}};
+  const opts={cache:{staleTime:since?Math.max(0,Date.now()-since):fresh?108e5:6048e5,gcTime:12096e5}};
   let res;
   try{res=await mcp.callTool(SERVER,TOOL,input,opts)}
   catch(e){

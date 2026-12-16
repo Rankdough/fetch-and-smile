@@ -12,7 +12,7 @@
  const getMcp=()=>mcpP||(mcpP=(window.claude&&window.claude.use?window.claude.use('mcp'):Promise.resolve(null)).catch(()=>null));
  async function call(tool,input,free){
   const mcp=await getMcp();if(!mcp)throw {code:'no_mcp'};
-  const opts={cache:{staleTime:since?Math.max(0,Date.now()-since):free?216e5:864e5,gcTime:6048e5}};
+  const opts={cache:{staleTime:since?Math.max(0,Date.now()-since):free?864e5:2592e5,gcTime:12096e5}};
   let res;
   try{res=await mcp.callTool(SERVER,tool,input,opts)}
   catch(e){if(!e||!e.retryable)throw e;await new Promise(r=>setTimeout(r,Math.min(e.retryAfterMs||0,30000)+1200));res=await mcp.callTool(SERVER,tool,input,opts)}
