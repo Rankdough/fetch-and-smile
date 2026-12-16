@@ -27,6 +27,7 @@ var Live=(function(){
   Country:[inc(RX.country),exc(RX.home)],
   Other:[exc(RX.known)]
  };
+ const SCOPES=Object.assign({},TYPES,{ja:[inc('^https://www\\.beststudenthalls\\.com/ja(/|$)')],tr:[inc('^https://www\\.beststudenthalls\\.com/tr(/|$)')]});
  const P='^(?:/(?:ja|tr))?';
  const CL=[['Homepage',new RegExp(P+'/?(\\?.*)?$')],['Blog',new RegExp(P+'/blog/')],['University',new RegExp(P+'/property/')],
   ['City',new RegExp(P+'(/[a-z]{2}/[^/]+/student-accommodation/|/student-accommodation/[^/?]+)')],
@@ -163,6 +164,29 @@ var Live=(function(){
   return raw[key]||(raw[key]=loadPeriod(span(n,which,end)).catch(e=>{delete raw[key];throw e}));
  }
  const has=(n,cmp)=>!!(data[n]&&data[n].curr&&data[n][cmp]);
+ const hasScope=(n,cmp,s)=>has(n,cmp)&&!!(data[n].curr.days[s]&&data[n][cmp].days[s]);
+ async function scopeDays(n,which,s){
+  const p=await period(n,which);
+  if(!p.days[s])p.days[s]=series(p,await q(p,{dimensions:['date'],rowLimit:400,filters:SCOPES[s]}));
+ }
+ function loadScope(n,cmp,s){
+  if(!mcp||!wanted||!SCOPES[s]||!has(n,cmp))return Promise.resolve(false);
+  const key=n+cmp+'|'+s;
+  if(jobs[key])return jobs[key];
+  const before=[status.state,status.text,status.action];
+  set('loading','Loading chart data\u2026');busy=key;
+  return jobs[key]=(async()=>{
+   try{
+    await Promise.all([scopeDays(n,'curr',s),scopeDays(n,cmp,s)]);
+    if(busy===key)set(before[0]==='live'?'live':status.state,before[1],before[2]);
+    return true;
+   }catch(e){
+    const [text,action]=explain(e);
+    if(busy===key)set('error',text,action);
+    return false;
+   }finally{delete jobs[key]}
+  })();
+ }
  async function latest(){
   const today=iso(new Date());
   const rows=await call({siteUrl:SITE,startDate:shift(today,-10),endDate:today,dimensions:['date'],dataState:'final',type:'web',rowLimit:20},true);
@@ -214,7 +238,7 @@ var Live=(function(){
   return true;
  }
  return {
-  data,status,has,load,start,
+  data,status,has,load,start,hasScope,loadScope,
   get on(){return on},
   get ready(){return !!mcp},
   get wanted(){return wanted},

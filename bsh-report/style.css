@@ -201,3 +201,12 @@ body:has(dialog[open]){overflow:hidden}
 @media(prefers-reduced-motion:reduce){.livebar[data-state=loading] .livedot{animation:none}}
 @media(max-width:760px){.bar{flex-wrap:wrap;row-gap:8px;height:auto;padding:10px 0}.livebar{order:3;width:100%}.livebar #livetext{max-width:none;white-space:normal}}
 @media print{.livebar{display:none}}
+.chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:12px 0 4px}
+.chips span{font-size:.74rem;color:#6b7b77;margin:0 2px 0 0}
+.chips button+span{margin-left:10px}
+.chips button{font:inherit;font-size:.8rem;line-height:1.35;padding:5px 11px;border:1px solid #dfe6e4;border-radius:999px;background:#fff;color:#516261;cursor:pointer;white-space:nowrap}
+.chips button:hover:not(:disabled):not([aria-pressed=true]){color:#13765e;border-color:#b9d8cd}
+.chips button[aria-pressed=true]{background:#104e40;border-color:#104e40;color:#fff;font-weight:700}
+.chips button:disabled{opacity:.5;cursor:default}
+@media(pointer:coarse){.chips button{min-height:36px}}
+@media print{.chips{display:none}}

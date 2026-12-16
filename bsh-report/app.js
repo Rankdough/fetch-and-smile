@@ -36,10 +36,12 @@ const tag=(d,unit='%',k=1)=>d==null?'<span class="badge">N/A</span>':`<span clas
 const datestr=(iso,year=true)=>new Date(iso+'T00:00:00Z').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:year?'numeric':undefined,timeZone:'UTC'});
 const period=r=>datestr(r.start,false)+' - '+datestr(r.end);
 const fmt=(n,key)=>n==null?'N/A':key==='position'?dec(n):key==='ctr'?dec(n,2)+'%':count(n);
+const moreScopes={City:'Cities',University:'Universities','Property & area':'Properties & areas',Homepage:'Homepage',Country:'Countries',Other:'Other pages',ja:'Japanese',tr:'Turkish'};
+const langs={ja:'Japanese',tr:'Turkish'};
 const state={n:28,cmp:'yoy',scope:'all',metric:'clicks',dir:1,type:'all',page:0};
 let now,old,prior,graphData,gaData,reportPeriod,live=false;
 function daily(r,scope){
- const d=r.days,ai=d[{all:'aiAll',blog:'aiBlog',noBlog:'aiNoBlog'}[scope]];
+ const d=r.days,ai=d[{all:'aiAll',blog:'aiBlog',noBlog:'aiNoBlog'}[scope]]||[];
  return d[scope].map(([date,c,i,p],ix)=>{
   const net=scope==='noBlog';
   return {date,clicks:net?d.all[ix][1]-d.blog[ix][1]:c,impressions:i,position:p,ctr:100*c/i,
@@ -185,10 +187,10 @@ function link(path){
 }
 function moves(){
  document.querySelectorAll('[data-dir]').forEach(x=>x.setAttribute('aria-pressed',String(+x.dataset.dir===state.dir)));
- const options={...labels,...Object.fromEntries(Object.entries(typeNames).filter(([k])=>k!=='Blog'))};
+ const options={...labels,...Object.fromEntries(Object.entries(typeNames).filter(([k])=>k!=='Blog')),...langs};
  $('pageType').innerHTML=Object.entries(options).map(([v,n])=>`<option value="${v}">${n}</option>`).join('');
  $('pageType').value=state.type;
- const a=old.movers.filter(r=>(state.type==='all'||(state.type==='noBlog'?r[1]!=='Blog':state.type==='blog'?r[1]==='Blog':r[1]===state.type))&&(r[2][0]-r[3][0])*state.dir>0);
+ const a=old.movers.filter(r=>(state.type==='all'||(state.type==='noBlog'?r[1]!=='Blog':state.type==='blog'?r[1]==='Blog':langs[state.type]?(r[0]==='/'+state.type||r[0].startsWith('/'+state.type+'/')):r[1]===state.type))&&(r[2][0]-r[3][0])*state.dir>0);
  const per=5,ix=state.page*per;
  $('periodText').textContent='Google clicks · '+reportPeriod;
  const rows=a.slice(ix,ix+per).map(([url,type,x,y])=>`<tr><td>${link(url)}</td><td class="muted">${esc(type)}</td>${tr(x[0],y[0])}<td class="${tone(x[0]-y[0])}">${diffpct(x[0],y[0])}</td><td>${rankCell(x[2],y[2])}</td></tr>`);
@@ -198,6 +200,11 @@ function refresh(){
  if(Live.ready&&Live.wanted&&Live.status.state!=='error'&&!Live.has(state.n,state.cmp)){Live.load(state.n,state.cmp).then(()=>refresh());if(Live.on)return}
  const src=Live.on&&Live.has(state.n,state.cmp)?Live.data:DATA;live=src!==DATA;
  now=src[state.n].curr;prior=src[state.n].prev||now;old=src[state.n][state.cmp];
+ if(moreScopes[state.scope]&&!(now.days[state.scope]&&old.days[state.scope])){
+  const want=state.scope;state.scope=state.type='all';
+  if(live)Live.loadScope(state.n,state.cmp,want).then(ok=>{if(ok&&state.scope==='all'){state.scope=state.type=want;refresh()}});
+ }
+ $('morescopes').innerHTML='<span>Page type</span>'+Object.entries(moreScopes).map(([k,v])=>(k==='ja'?'<span>Language</span>':'')+`<button data-scope="${esc(k)}" ${live?'':'disabled title="Live data only"'}>${v}</button>`).join('');
  const noAI=total(now).ai==null;
  document.querySelectorAll('#metric option[value^="ai"]').forEach(o=>o.disabled=noAI);
  if(noAI&&state.metric.startsWith('ai'))state.metric='clicks';
@@ -207,6 +214,10 @@ function refresh(){
  renderCards();renderChannels();trend();breakdown('types');breakdown('countries');moves();
 }
 function showView(scope,key){
+ if(moreScopes[scope]&&!(now.days[scope]&&old.days[scope])){
+  if(live)Live.loadScope(state.n,state.cmp,scope).then(ok=>{if(ok)showView(scope,key)});
+  return;
+ }
  state.scope=state.type=scope;state.metric=key;state.page=0;
  renderCards();trend();moves();
 }
