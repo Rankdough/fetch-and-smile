@@ -1,6 +1,7 @@
 // Blog vs rest of the site: clicks against the same weekday a year earlier (364 days back).
 var Yoy=(function(){
- let mode='daily',points=[],asked=0;
+ let mode='daily',points=[],asked=0,off=364;
+ const yoy=()=>off===364,before=()=>yoy()?'Last year':'Before';
  const BLOG='#2f9e82',REST='#123f36';
  const iso=d=>d.toISOString().slice(0,10);
  const back=(s,days)=>{const d=new Date(s+'T00:00:00Z');d.setUTCDate(d.getUTCDate()-days);return iso(d)};
@@ -11,12 +12,12 @@ var Yoy=(function(){
   const A=new Map(all.map(r=>[r[0],r[1]])),B=new Map(blog.map(r=>[r[0],r[1]||0]));
   const days=[];
   for(const [date,c] of A){
-   const then=back(date,364);
+   const then=back(date,off);
    if(!A.has(then))continue;
    const b=B.get(date)||0,b0=B.get(then)||0;
    days.push({date,blog:b,blog0:b0,rest:c-b,rest0:A.get(then)-b0});
   }
-  if(mode==='daily')return days.map(d=>({label:short(d.date),tip:datestr(d.date)+' vs '+datestr(back(d.date,364)),...d}));
+  if(mode==='daily')return days.map(d=>({label:short(d.date),tip:datestr(d.date)+' vs '+datestr(back(d.date,off)),...d}));
   const groups=new Map();
   for(const d of days){
    const dt=new Date(d.date+'T00:00:00Z');
@@ -67,7 +68,7 @@ var Yoy=(function(){
   el.onkeydown=e=>{if(['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();pick(+(el.dataset.i??pts.length-1)+(e.key==='ArrowRight'?1:-1))}else if(e.key==='Escape')hide()};
   const last=pts.at(-1),unit={daily:'latest day',weekly:'latest week',monthly:'latest month'}[mode];
   $('yoylegend').innerHTML=`<span><i class="dot" style="background:${BLOG}"></i><b>Blog</b>, ${unit} ${show(last.b)}</span><span><i class="dot" style="background:${REST}"></i><b>Rest of the site</b>, ${unit} ${show(last.r)}</span>`;
-  $('yoynumbers').innerHTML=`<summary>Show the numbers</summary><div class="yoytable"><table><thead><tr><th>${{daily:'Day',weekly:'Week',monthly:'Month'}[mode]}</th><th>Blog</th><th>Last year</th><th>Change</th><th>Rest of the site</th><th>Last year</th><th>Change</th></tr></thead><tbody>${pts.slice().reverse().map(p=>`<tr><td>${esc(p.label)}</td><td>${count(p.blog)}</td><td>${count(p.blog0)}</td><td>${show(p.b)}</td><td>${count(p.rest)}</td><td>${count(p.rest0)}</td><td>${show(p.r)}</td></tr>`).join('')}</tbody></table></div>`;
+  $('yoynumbers').innerHTML=`<summary>Show the numbers</summary><div class="yoytable"><table><thead><tr><th>${{daily:'Day',weekly:'Week',monthly:'Month'}[mode]}</th><th>Blog</th><th>${before()}</th><th>Change</th><th>Rest of the site</th><th>${before()}</th><th>Change</th></tr></thead><tbody>${pts.slice().reverse().map(p=>`<tr><td>${esc(p.label)}</td><td>${count(p.blog)}</td><td>${count(p.blog0)}</td><td>${show(p.b)}</td><td>${count(p.rest)}</td><td>${count(p.rest0)}</td><td>${show(p.r)}</td></tr>`).join('')}</tbody></table></div>`;
  }
  function render(){
   const box=$('yoy');if(!box)return;
@@ -81,9 +82,12 @@ var Yoy=(function(){
    Promise.all([Live.loadLong('16','all'),Live.loadLong('16','blog')]).then(ok=>{if(id===asked){if(ok[0]&&ok[1])render();else empty('Search Console didn’t return the daily clicks. Use Refresh data to try again.')}});
    return;
   }
+  off=state.cmp==='yoy'?364:state.n;
+  $('yoytitle').textContent=yoy()?'Clicks against last year, blog vs rest of the site':'Clicks against the previous '+state.n+' days, blog vs rest of the site';
+  $('yoysub').textContent=(yoy()?'Each point is clicks against the same weekdays a year earlier, 364 days back, so a Monday is compared with a Monday.':'Each point is clicks against the same weekdays '+state.n+' days earlier, so a Monday is compared with a Monday.')+' Single days jump around, so read the direction, not one point. Below the dark line means fewer clicks than '+(yoy()?'last year':'before')+'.';
   points=build(all,blog);
-  if(!points.length){empty('Not enough history yet for a year on year comparison.');return}
-  $('yoynote').textContent=`All countries, web search. Search Console keeps 16 months and this data starts on ${datestr(all[0][0])}, so the first day here is ${datestr(back(all[0][0],-364))}. This chart does not follow the filters above.`+(mode==='weekly'?' Weeks run Monday to Sunday. Part weeks are left out.':mode==='monthly'?' A part month compares only the days that have a match last year.':'');
+  if(!points.length){empty('Not enough history yet for this comparison.');return}
+  $('yoynote').textContent=`All countries, web search. Search Console keeps 16 months and this data starts on ${datestr(all[0][0])}, so the first day here is ${datestr(back(all[0][0],-off))}. It follows the date range and comparison picked at the top, not the page filters.`+(mode==='weekly'?' Weeks run Monday to Sunday. Part weeks are left out.':mode==='monthly'?' A part month compares only the days that have a match '+(yoy()?'last year':'before')+'.':'');
   draw();
  }
  document.addEventListener('click',e=>{const b=e.target.closest('[data-yoy]');if(b){mode=b.dataset.yoy;render()}});
