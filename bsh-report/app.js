@@ -90,7 +90,8 @@ function trend(){
  $('metric').style.width=({clicks:153,impressions:155,position:154,ctr:193,ai:180,aiImpressions:184}[key])+'px';
  document.querySelectorAll('[data-scope]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.scope===s)));
  const sel=picked(s)||{types:[],langs:[]};
- document.querySelectorAll('[data-pick]').forEach(b=>b.setAttribute('aria-pressed',String(sel.types.includes(b.dataset.pick)||sel.langs.includes(b.dataset.pick))));
+ document.querySelectorAll('[data-pick]').forEach(b=>b.setAttribute('aria-checked',String(sel.types.includes(b.dataset.pick)||sel.langs.includes(b.dataset.pick))));
+ if($('ddlabel')){$('ddlabel').textContent=picked(s)?pickName(s):'All page types and languages';$('ddbtn').classList.toggle('on',!!picked(s))}
  const curr=daily(now,s),comp=daily(old,s),a=total(now,s),b=total(old,s),unavailable=b[key]===null;
  $('legend').innerHTML=`<span>${period(now)}</span>`+(unavailable?'No AI data for this comparison':`<span>${period(old)}</span>`)+(key==='position'?'<small>Closer to 1 is better</small>':'');
  graphData={key,curr,comp:unavailable?[]:comp};
@@ -224,8 +225,11 @@ function refresh(){
   if(live)Live.loadScope(state.n,state.cmp,want).then(ok=>{if(ok&&state.scope==='all'){state.scope=state.type=want;refresh()}});
  }
  $('spans').innerHTML='<span>Chart range</span>'+spans.map(([k,v])=>`<button data-span="${k}">${v}</button>`).join('');
- const chip=(k,v)=>`<button data-pick="${esc(k)}" ${live?'':'disabled title="Live data only"'}>${v}</button>`;
- $('morescopes').innerHTML='<span>Page type</span>'+Object.entries(pickTypes).map(([k,v])=>chip(k,v)).join('')+'<span>Language</span>'+Object.entries(langs).map(([k,v])=>chip(k,v)).join('');
+ if(!$('ddbtn')){
+  const item=([k,v])=>`<button role="menuitemcheckbox" data-pick="${esc(k)}"><i class="tick"></i>${v}</button>`;
+  $('morescopes').innerHTML=`<span>Show</span><div class="dd"><button id="ddbtn" aria-haspopup="true" aria-expanded="false"><span id="ddlabel"></span>${svg('down')}</button><div id="ddmenu" role="menu" hidden><small>Page type</small>${Object.entries(pickTypes).map(item).join('')}<small>Language</small>${Object.entries(langs).map(item).join('')}<button id="ddclear" class="ddclear">Clear selection</button></div></div>`;
+ }
+ $('ddbtn').disabled=!live;$('ddbtn').title=live?'':'Live data only';if(!live)closeMenu();
  const noAI=total(now).ai==null;
  document.querySelectorAll('#metric option[value^="ai"]').forEach(o=>o.disabled=noAI);
  if(noAI&&state.metric.startsWith('ai'))state.metric='clicks';
@@ -361,6 +365,13 @@ document.addEventListener('click',e=>{
  if(d.dir){state.dir=+d.dir;state.page=0;moves()}
  if(d.page){state.page+=+d.page;moves();const b=document.querySelector('[data-page="'+d.page+'"]');(b.disabled?document.querySelector('[data-page]:enabled'):b)?.focus({preventScroll:true})}
 });
+function closeMenu(){const m=$('ddmenu');if(m&&!m.hidden){m.hidden=true;$('ddbtn').setAttribute('aria-expanded','false')}}
+document.addEventListener('click',e=>{
+ if(e.target.closest('#ddbtn')){const m=$('ddmenu');m.hidden=!m.hidden;$('ddbtn').setAttribute('aria-expanded',String(!m.hidden));return}
+ if(e.target.closest('#ddclear')){closeMenu();if(picked(state.scope))showView('all',state.metric);return}
+ if(!e.target.closest('#ddmenu'))closeMenu();
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('ddmenu')&&!$('ddmenu').hidden){closeMenu();$('ddbtn').focus()}});
 function showStatus(){
  const s=Live.status,bar=$('live');
  bar.dataset.state=s.state;$('livetext').textContent=s.text;
