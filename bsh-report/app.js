@@ -37,7 +37,7 @@ const datestr=(iso,year=true)=>new Date(iso+'T00:00:00Z').toLocaleDateString('en
 const period=r=>datestr(r.start,false)+' - '+datestr(r.end);
 const fmt=(n,key)=>n==null?'N/A':key==='position'?dec(n):key==='ctr'?dec(n,2)+'%':count(n);
 const state={n:28,cmp:'yoy',scope:'all',metric:'clicks',dir:1,type:'all',page:0};
-let now,old,prior,graphData,gaData,reportPeriod;
+let now,old,prior,graphData,gaData,reportPeriod,live=false;
 function daily(r,scope){
  const d=r.days,ai=d[{all:'aiAll',blog:'aiBlog',noBlog:'aiNoBlog'}[scope]];
  return d[scope].map(([date,c,i,p],ix)=>{
@@ -82,13 +82,13 @@ function trend(){
  $('metric').style.width=({clicks:153,impressions:155,position:154,ctr:193,ai:180,aiImpressions:184}[key])+'px';
  document.querySelectorAll('[data-scope]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.scope===s)));
  const curr=daily(now,s),comp=daily(old,s),a=total(now,s),b=total(old,s),unavailable=b[key]===null;
- $('legend').innerHTML=`<span>${period(now)}</span>`+(unavailable?'No AI data for 2025':`<span>${period(old)}</span>`)+(key==='position'?'<small>Closer to 1 is better</small>':'');
+ $('legend').innerHTML=`<span>${period(now)}</span>`+(unavailable?'No AI data for this comparison':`<span>${period(old)}</span>`)+(key==='position'?'<small>Closer to 1 is better</small>':'');
  graphData={key,curr,comp:unavailable?[]:comp};
  const keys=key==='clicks'?['impressions','ctr','ai']:key==='position'?['clicks','impressions','position']:key==='impressions'?['clicks','impressions','ctr']:key==='ctr'?['clicks','impressions','ctr']:['clicks','ai','aiImpressions'];
  $('extra').innerHTML=keys.map(k=>{
   const name={clicks:'Clicks',impressions:'Impressions',ctr:'Avg. CTR',ai:'Google AI clicks',position:'Avg. position',aiImpressions:'AI impressions'}[k];
   const d=k==='position'?b[k]-a[k]:k==='ctr'?a[k]-b[k]:delta(a[k],b[k]);
-  const diff=d==null?dec(100*a.ai/a.clicks)+'% of clicks':signed(d,x=>dec(x,k==='ctr'?2:1))+(k==='position'?' places':k==='ctr'?' pp':'%');
+  const diff=a.ai==null&&k.startsWith('ai')?'Snapshot only':d==null?dec(100*a.ai/a.clicks)+'% of clicks':signed(d,x=>dec(x,k==='ctr'?2:1))+(k==='position'?' places':k==='ctr'?' pp':'%');
   const metric=k;
   const tip=(s==='noBlog'&&k==='ctr')?'CTR uses '+count(daily(now,s).reduce((s,v)=>s+v.filtered,0))+' clicks from the direct page filter. See Data sources.':(name+' · '+fmt(a[k],k)+' vs '+fmt(b[k],k));
   return `<button data-sub="${metric}" aria-pressed="${key===metric}" title="${tip}"><span>${k==='ai'?icon('spark'):''}${name}</span><b>${k.toLowerCase().includes('impressions')?compact(a[k]):fmt(a[k],k)}</b>${d==null&&k==='aiImpressions'?'':`<small class="${tone(d)}">${diff}</small>`}</button>`;
@@ -146,10 +146,10 @@ function renderChannels(){
  gaData=ga[state.n];
  const a=gaData.curr,b=gaData[state.cmp],all=sum(a),then=sum(b);
  const vals=[...a.slice(0,4),sum(a.slice(4))],colours=['#108369','#7093d2','#e1aa54','#9876ce','#bbcacd'];
- $('channels').innerHTML=`<div class="gaheadline"><strong class="big">≈${compact(all)}</strong>${tag(delta(all,then),'%',0)}</div><span class="meta">GA4 sessions vs ≈${compact(then)} ${state.cmp==='yoy'?'<button class="verify" data-dialog="tracking" aria-label="Check tracking" title="Check tracking">'+icon('info')+'Check tracking</button>':''}</span>
+ $('channels').innerHTML=`<div class="gaheadline"><strong class="big">≈${compact(all)}</strong>${tag(delta(all,then),'%',0)}</div><span class="meta">GA4 sessions vs ≈${compact(then)}${live?' · saved to 12 Dec':''} ${state.cmp==='yoy'?'<button class="verify" data-dialog="tracking" aria-label="Check tracking" title="Check tracking">'+icon('info')+'Check tracking</button>':''}</span>
  <div class="stack" aria-hidden="true">${vals.map((v,i)=>`<i style="flex:${v};background:${colours[i]}"></i>`).join('')}</div>
  ${['Organic search','Direct','Paid search','AI assistants','Other channels'].map((l,i)=>`<div class="gaitem"><i class="dot" style="background:${colours[i]}"></i>${i===3?`<button data-dialog="ai">${l}${icon('info')}</button>`:l}<b>${compact(vals[i])}</b><span>${dec(100*vals[i]/all)}%</span></div>`).join('')}`;
- $('aisub').textContent=count(total(now).ai)+' Google AI clicks · '+compact(a[3])+' AI assistant sessions';
+ $('aisub').textContent=(total(now).ai==null?'Google AI clicks in snapshot only':count(total(now).ai)+' Google AI clicks')+' · '+compact(a[3])+' AI assistant sessions';
  $('querysub').textContent='Compare positions for '+old.queries.length+' search terms';
 }
 
@@ -195,7 +195,13 @@ function moves(){
  $('movetable').innerHTML=!a.length?'<p class="sub">No pages match this filter. Choose another page type or direction.</p>':table(['Page','Type','Now','Before','Change','Change %','Avg. pos.'],rows,'movetable')+`<div class="pager"><span aria-live="polite">${ix+1} to ${Math.min(ix+per,a.length)} of ${a.length} shown</span><div><button data-page="-1" ${ix?'':'disabled'}>Previous</button><button data-page="1" ${ix+per<a.length?'':'disabled'}>Next</button></div></div>`;
 }
 function refresh(){
- ({curr:now,prev:prior}=DATA[state.n]);old=DATA[state.n][state.cmp];reportPeriod=period(now)+' vs '+period(old);
+ if(Live.ready&&Live.wanted&&Live.status.state!=='error'&&!Live.has(state.n,state.cmp)){Live.load(state.n,state.cmp).then(()=>refresh());if(Live.on)return}
+ const src=Live.on&&Live.has(state.n,state.cmp)?Live.data:DATA;live=src!==DATA;
+ now=src[state.n].curr;prior=src[state.n].prev||now;old=src[state.n][state.cmp];
+ const noAI=total(now).ai==null;
+ document.querySelectorAll('#metric option[value^="ai"]').forEach(o=>o.disabled=noAI);
+ if(noAI&&state.metric.startsWith('ai'))state.metric='clicks';
+ $('dataTo').textContent='Data to '+datestr(now.end);reportPeriod=period(now)+' vs '+period(old);
  document.querySelector('.intro').dataset.period=reportPeriod;
  $('range').title=period(now);$('compare').title='Compared with '+period(old);
  renderCards();renderChannels();trend();breakdown('types');breakdown('countries');moves();
@@ -212,7 +218,7 @@ function detail(name){
  if(name==='notes'){
   title='Data sources';
   body+=`<h3>Google Search Console</h3>
-  <p>Finalised web search data for beststudenthalls.com through 12 December 2026. Each comparison uses the same dates last year or the same number of days immediately before the selected period.</p>
+  <p>Finalised web search data for beststudenthalls.com through ${datestr(now.end)}. Each comparison uses the same dates last year or the same number of days immediately before the selected period.</p>
   <p>The blog includes URLs containing /blog/. We subtract its clicks from the site total. For these dates, ${count(total(now).clicks)} minus ${count(total(now,'blog').clicks)} gives ${count(total(now,'noBlog').clicks)} clicks outside the blog.</p>
   <p>Search Console counts results differently when grouped by page. The page rows total ${count(sum(Object.values(now.types).map(r=>r[0])))} clicks. For impressions, click-through rate and position outside the blog we use the direct page filter. Properties and areas share a URL pattern, so they appear together.</p>
   <h3>Rankings and locations</h3><p>Average position is weighted by impressions. A move from 10 to 7 is a gain of three places. The mix of queries can change this average. Keyword rankings compare the same terms in both periods.</p>
@@ -220,7 +226,7 @@ function detail(name){
   <h3>All traffic and AI</h3>
   <p>GA4 sessions come from the Channels view in the <a href="https://performance.rankdough.com/" target="_blank" rel="noopener noreferrer" style="text-decoration:underline">RankDough performance report</a>. It rounds large counts, so the totals, shares and changes are approximate. Check tracking and channel definitions before attributing changes in sessions to SEO.</p>
   <p>Google AI clicks are part of Google clicks. AI assistant referrals are part of GA4 sessions. The snapshot has no comparable AI data for 2025. N/A means no comparison is available. Changes in click-through rate use percentage points (pp).</p>
-  <h3>Coverage</h3><p>Page changes include up to 40 gains and 40 declines per page type, ranked by absolute click change. Tracking parameters are combined. Missing pages count as zero reported clicks. Position shows N/A where there were no impressions. Links identify the reported URL and some older pages may have moved.</p><p>This is a saved snapshot, prepared on 15 December 2026. It does not update automatically.</p>`;
+  <h3>Coverage</h3><p>Page changes include up to 40 gains and 40 declines per page type, ranked by absolute click change. Tracking parameters are combined. Missing pages count as zero reported clicks. Position shows N/A where there were no impressions. Links identify the reported URL and some older pages may have moved.</p><p>${live?'Search Console figures load live through the GSC connector each time the report opens. GA4 sessions and Google AI clicks are a saved snapshot to 12 December 2026 and do not update.':'This is a saved snapshot, prepared on 15 December 2026. It does not update automatically.'}</p>`;
  }else if(name==='tracking'){
   title='Check the GA4 comparison';
   body+=`<p>GA4 reports ${compact(gaData.curr[0])} organic search sessions, up ${dec(gaData.yoyRate[0])}%. Google Search Console recorded ${count(total(now).clicks)} clicks, a change of ${diffpct(total(now).clicks,total(old).clicks)}.</p><p>These figures cover different things. GA4 counts sessions from search engines. Search Console counts clicks from Google.</p><p>Check whether tagging, consent settings or channel definitions changed between periods before attributing the session increase to SEO.</p>`;
@@ -230,6 +236,11 @@ function detail(name){
   body+=`<p>GA4 sessions across all landing pages. Channel changes come from GA4. Totals and shares use rounded counts. ${comp?'':'AI assistants were not reported separately last year.'}</p>`+wrapTable(table(['Channel','Now','Before','Change','Share'],[...channels.map((v,i)=>[v,a[i],b[i]]).filter(r=>r[1]||r[2]).sort((a,b)=>b[1]-a[1]),['All sessions',sum(a),sum(b)]].map(([n,x,y])=>`<tr><td>${n}</td><td>${compact(x)}</td><td>${compact(y)}</td><td class="${y==null?'muted':tone(x-y)}">${y==null?'N/A':gaData[state.cmp+'Rate'][channels.indexOf(n)]!=null?signed(gaData[state.cmp+'Rate'][channels.indexOf(n)],v=>dec(v)+'%'):diffpct(x,y)}</td><td>${dec(x*100/sum(a))}%</td></tr>`)));
  }else if(name==='ai'){
   title='AI traffic';
+  if(ai==null){
+   body+=`<h3>Google AI Overviews and AI Mode</h3><p>Google AI clicks don't come through the Search Console connector. Switch to the saved snapshot to see them.</p>
+  <h3>AI assistant referrals</h3><div class="big">${compact(gaData.curr[3])} sessions ${comp?tag(gaData.aiChange):''}</div><p>GA4 counts visits from AI assistants separately from organic search. ${comp?'The previous period had '+compact(gaData.prev[3])+' sessions.':'This channel was not reported separately in 2025.'}</p>
+`;
+  }else{
   body+=`<h3>Google AI Overviews and AI Mode</h3><div class="big">${count(ai)} clicks ${comp?tag(delta(ai,wasAI)):''}</div><p>${dec(100*ai/total(now).clicks)}% of all Google clicks came from AI results, with ${count(total(now).aiImpressions)} impressions. ${comp?'The previous period had '+count(wasAI)+' clicks.':'No 2025 comparison is available.'}</p>
   <h3>AI assistant referrals</h3><div class="big">${compact(gaData.curr[3])} sessions ${comp?tag(gaData.aiChange):''}</div><p>GA4 counts visits from AI assistants separately from organic search. ${comp?'The previous period had '+compact(gaData.prev[3])+' sessions.':'This channel was not reported separately in 2025.'}</p>
   <h3>Google AI clicks by page type</h3>`;
@@ -238,6 +249,7 @@ function detail(name){
    body+=wrapTable(table([field==='aiTypes'?'Page type':'Country','Clicks',...(comp?['Before','Change']:[]),'Impressions','CTR'],groups(field,prior).slice(0,10).map(([n,x,y])=>`<tr><td>${esc(typeNames[n]||n)}</td>${comp?tr(x[0],y[0]):'<td>'+count(x[0])+'</td>'}<td>${count(x[1])}</td><td>${pct(x[0],x[1])}</td></tr>`)));
   }
   if(comp)for(const d of [1,-1])body+='<h3>Google AI click '+(d===1?'gains':'declines')+'</h3>'+wrapTable(table(['Page','Now','Before','Change'],old.aiMovers.filter(r=>(r[2][0]-r[3][0])*d>0).slice(0,5).map(([url,t,x,y])=>`<tr><td>${link(url)}</td>${tr(x[0],y[0])}</tr>`)));
+  }
  }else if(name==='export'){
   title='Copy report data';
   body+=`<button class="action" id="csv">${icon('file')}<span><b>Copy CSV</b><small>All report tables for these dates. Paste into Google Sheets or Excel.</small></span></button><p id="csvmsg" aria-live="polite"></p>`;
@@ -268,7 +280,7 @@ function detail(name){
  modal.showModal();modal.scrollTop=0;
 }
 function copyCSV(){
- const r=[['Best Student Halls',period(now),period(old)],['Data to 12 Dec 2026','GA4 channel counts are rounded.','Blank means unavailable.'],[],['Google Search Console','Current','Comparison','Change']];
+ const r=[['Best Student Halls',period(now),period(old)],['Data to '+datestr(now.end)+(live?' (GA4 saved to 12 Dec 2026)':''),'GA4 channel counts are rounded.','Blank means unavailable.'],[],['Google Search Console','Current','Comparison','Change']];
  for(let s in labels){
   const x=total(now,s),y=total(old,s);
   for(const k of ['clicks','impressions','ctr','position','ai','aiImpressions'])r.push([labels[s]+' / '+({ai:'Google AI clicks',ctr:'CTR (%)',position:'Avg. position (positive change = places gained)',aiImpressions:'AI impressions'}[k]||k),x[k],y[k],y[k]==null?null:k==='position'?y[k]-x[k]:x[k]-y[k]]);
@@ -311,7 +323,18 @@ document.addEventListener('click',e=>{
  if(d.dir){state.dir=+d.dir;state.page=0;moves()}
  if(d.page){state.page+=+d.page;moves();const b=document.querySelector('[data-page="'+d.page+'"]');(b.disabled?document.querySelector('[data-page]:enabled'):b)?.focus({preventScroll:true})}
 });
-refresh();
+function showStatus(){
+ const s=Live.status,bar=$('live');
+ bar.dataset.state=s.state;$('livetext').textContent=s.text;
+ const b=$('liveaction');b.hidden=!s.action;b.textContent=s.action||'';
+}
+Live.onStatus(showStatus);
+$('liveaction').onclick=()=>{
+ if(Live.status.action==='View snapshot'){Live.useSnapshot();refresh()}
+ else{Live.useLive();Live.load(state.n,state.cmp).then(()=>refresh())}
+};
+refresh();showStatus();
+Live.start().then(()=>refresh());
 new ResizeObserver(drawGraph).observe($('graph'));
 window.addEventListener('beforeprint',drawGraph);
 window.addEventListener('afterprint',drawGraph);

@@ -188,3 +188,16 @@ body:has(dialog[open]){overflow:hidden}
 #body .action:hover{text-decoration:none}
 #body a.action{color:inherit}
 @media(min-width:1000px){#extra span{font-size:.875rem}.gaitem{font-size:.913rem}.legend{font-size:.855rem}.badge{font-size:.84375rem}}
+
+.livebar{display:flex;align-items:center;gap:8px;font-size:.8rem;color:#52645d;min-width:0}
+.livebar #livetext{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:46vw}
+.livedot{width:8px;height:8px;border-radius:50%;background:#b9c6c1;flex:none}
+.livebar[data-state=live] .livedot{background:#13a077;box-shadow:0 0 0 3px #13a07726}
+.livebar[data-state=loading] .livedot{background:#e1aa54;animation:livepulse 1.1s ease-in-out infinite}
+.livebar[data-state=error] .livedot{background:#c8404f}
+.livebar[data-state=error]{color:#9c2f3c}
+.livebar button{font:inherit;font-weight:700;color:#13765e;background:none;border:0;padding:4px 2px;cursor:pointer;text-decoration:underline;white-space:nowrap}
+@keyframes livepulse{50%{opacity:.35}}
+@media(prefers-reduced-motion:reduce){.livebar[data-state=loading] .livedot{animation:none}}
+@media(max-width:760px){.bar{flex-wrap:wrap;row-gap:8px;height:auto;padding:10px 0}.livebar{order:3;width:100%}.livebar #livetext{max-width:none;white-space:normal}}
+@media print{.livebar{display:none}}
