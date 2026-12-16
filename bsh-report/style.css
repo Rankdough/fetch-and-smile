@@ -210,3 +210,5 @@ body:has(dialog[open]){overflow:hidden}
 .chips button:disabled{opacity:.5;cursor:default}
 @media(pointer:coarse){.chips button{min-height:36px}}
 @media print{.chips{display:none}}
+#spans{margin-top:14px}
+#morescopes{margin-top:6px}

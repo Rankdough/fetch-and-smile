@@ -27,7 +27,7 @@ var Live=(function(){
   Country:[inc(RX.country),exc(RX.home)],
   Other:[exc(RX.known)]
  };
- const SCOPES=Object.assign({},TYPES,{ja:[inc('^https://www\\.beststudenthalls\\.com/ja(/|$)')],tr:[inc('^https://www\\.beststudenthalls\\.com/tr(/|$)')]});
+ const LANG={ja:inc('^https://www\\.beststudenthalls\\.com/ja(/|$)'),tr:inc('^https://www\\.beststudenthalls\\.com/tr(/|$)')};
  const P='^(?:/(?:ja|tr))?';
  const CL=[['Homepage',new RegExp(P+'/?(\\?.*)?$')],['Blog',new RegExp(P+'/blog/')],['University',new RegExp(P+'/property/')],
   ['City',new RegExp(P+'(/[a-z]{2}/[^/]+/student-accommodation/|/student-accommodation/[^/?]+)')],
@@ -164,17 +164,65 @@ var Live=(function(){
   return raw[key]||(raw[key]=loadPeriod(span(n,which,end)).catch(e=>{delete raw[key];throw e}));
  }
  const has=(n,cmp)=>!!(data[n]&&data[n].curr&&data[n][cmp]);
+ // A scope is 'all', 'blog', 'noBlog', or a picked set written as 'x:Type,Type;lang,lang'.
+ // Picks in one group add up. A page type and a language together mean pages that are both.
+ function parts(scope){
+  if(scope==='all')return [{key:'all',filters:null}];
+  if(scope==='blog')return [{key:'blog',filters:[inc(RX.blog)]}];
+  if(scope==='noBlog')return [{key:'noBlog',filters:[exc(RX.blog)]}];
+  if(typeof scope!=='string'||!scope.startsWith('x:'))return null;
+  const [t,l]=scope.slice(2).split(';'),types=t?t.split(','):[],langs=l?l.split(','):[];
+  if(types.some(x=>!TYPES[x])||langs.some(x=>!LANG[x])||!(types.length||langs.length))return null;
+  const out=[];
+  for(const a of types.length?types:[null])for(const b of langs.length?langs:[null])
+   out.push({key:(a||'')+'&'+(b||''),filters:[...(a?TYPES[a]:[]),...(b?[LANG[b]]:[])]});
+  return out;
+ }
+ function combine(list){
+  if(list.length===1)return list[0];
+  return list[0].map((row,i)=>{
+   let c=0,m=0,w=0;for(const s of list){c+=s[i][1];m+=s[i][2];w+=s[i][2]*s[i][3]}
+   return [row[0],c,m,m?w/m:0];
+  });
+ }
+ async function partDays(store,r,part){
+  if(!store[part.key]){const extra={dimensions:['date'],rowLimit:1000};if(part.filters)extra.filters=part.filters;store[part.key]=series(r,await q(r,extra))}
+  return store[part.key];
+ }
  const hasScope=(n,cmp,s)=>has(n,cmp)&&!!(data[n].curr.days[s]&&data[n][cmp].days[s]);
  async function scopeDays(n,which,s){
   const p=await period(n,which);
-  if(!p.days[s])p.days[s]=series(p,await q(p,{dimensions:['date'],rowLimit:400,filters:SCOPES[s]}));
+  if(!p.parts)p.parts={};
+  if(!p.days[s])p.days[s]=combine(await Promise.all(parts(s).map(x=>partDays(p.parts,p,x))));
+ }
+ const longRows={},longParts={};
+ const long=(m,s)=>longRows[m+'|'+s]||null;
+ function loadLong(m,s){
+  if(!mcp||!wanted||!end||!parts(s))return Promise.resolve(false);
+  const key='long'+m+'|'+s;
+  if(longRows[m+'|'+s])return Promise.resolve(true);
+  if(jobs[key])return jobs[key];
+  return jobs[key]=(async()=>{
+   try{
+    const d=day(end);d.setUTCMonth(d.getUTCMonth()-m);
+    const r={start:shift(iso(d),1),end},store=longParts[m]||(longParts[m]={});
+    const rows=combine(await Promise.all(parts(s).map(x=>partDays(store,r,x)))).slice();
+    while(rows.length>1&&!rows[0][2])rows.shift();
+    longRows[m+'|'+s]=rows;
+    return true;
+   }catch(e){
+    const [text,action]=explain(e);
+    set('error',text,action);
+    return false;
+   }finally{delete jobs[key]}
+  })();
  }
  function loadScope(n,cmp,s){
-  if(!mcp||!wanted||!SCOPES[s]||!has(n,cmp))return Promise.resolve(false);
+  if(!mcp||!wanted||!parts(s)||!has(n,cmp))return Promise.resolve(false);
   const key=n+cmp+'|'+s;
   if(jobs[key])return jobs[key];
   const before=[status.state,status.text,status.action];
-  set('loading','Loading chart data\u2026');busy=key;
+  set('loading','Loading chart data…');busy=key;
   return jobs[key]=(async()=>{
    try{
     await Promise.all([scopeDays(n,'curr',s),scopeDays(n,cmp,s)]);
@@ -238,7 +286,7 @@ var Live=(function(){
   return true;
  }
  return {
-  data,status,has,load,start,hasScope,loadScope,
+  data,status,has,load,start,hasScope,loadScope,long,loadLong,
   get on(){return on},
   get ready(){return !!mcp},
   get wanted(){return wanted},

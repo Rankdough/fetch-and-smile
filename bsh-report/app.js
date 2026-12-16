@@ -36,9 +36,15 @@ const tag=(d,unit='%',k=1)=>d==null?'<span class="badge">N/A</span>':`<span clas
 const datestr=(iso,year=true)=>new Date(iso+'T00:00:00Z').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:year?'numeric':undefined,timeZone:'UTC'});
 const period=r=>datestr(r.start,false)+' - '+datestr(r.end);
 const fmt=(n,key)=>n==null?'N/A':key==='position'?dec(n):key==='ctr'?dec(n,2)+'%':count(n);
-const moreScopes={City:'Cities',University:'Universities','Property & area':'Properties & areas',Homepage:'Homepage',Country:'Countries',Other:'Other pages',ja:'Japanese',tr:'Turkish'};
+const pickTypes={City:'Cities',University:'Universities','Property & area':'Properties & areas',Homepage:'Homepage',Country:'Countries',Other:'Other pages'};
 const langs={ja:'Japanese',tr:'Turkish'};
-const state={n:28,cmp:'yoy',scope:'all',metric:'clicks',dir:1,type:'all',page:0};
+// A picked set of page types and languages is one scope, written 'x:Type,Type;lang,lang'.
+const picked=s=>{if(typeof s!=='string'||!s.startsWith('x:'))return null;const [t,l]=s.slice(2).split(';');return {types:t?t.split(','):[],langs:l?l.split(','):[]}};
+const pickKey=p=>p.types.length||p.langs.length?'x:'+Object.keys(pickTypes).filter(k=>p.types.includes(k)).join(',')+';'+Object.keys(langs).filter(k=>p.langs.includes(k)).join(','):'all';
+const pickName=s=>{const p=picked(s);return p?[p.types.map(k=>pickTypes[k]).join(' + '),p.langs.map(k=>langs[k]).join(' + ')].filter(Boolean).join(', '):labels[s]};
+const inLang=(path,l)=>path==='/'+l||path.startsWith('/'+l+'/')||path.startsWith('/'+l+'?');
+const spans=[['period','Selected period'],['3','3 months'],['6','6 months'],['16','16 months']];
+const state={span:'16',n:28,cmp:'yoy',scope:'all',metric:'clicks',dir:1,type:'all',page:0};
 let now,old,prior,graphData,gaData,reportPeriod,live=false;
 function daily(r,scope){
  const d=r.days,ai=d[{all:'aiAll',blog:'aiBlog',noBlog:'aiNoBlog'}[scope]]||[];
@@ -83,9 +89,22 @@ function trend(){
  $('metric').value=key;
  $('metric').style.width=({clicks:153,impressions:155,position:154,ctr:193,ai:180,aiImpressions:184}[key])+'px';
  document.querySelectorAll('[data-scope]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.scope===s)));
+ const sel=picked(s)||{types:[],langs:[]};
+ document.querySelectorAll('[data-pick]').forEach(b=>b.setAttribute('aria-pressed',String(sel.types.includes(b.dataset.pick)||sel.langs.includes(b.dataset.pick))));
  const curr=daily(now,s),comp=daily(old,s),a=total(now,s),b=total(old,s),unavailable=b[key]===null;
  $('legend').innerHTML=`<span>${period(now)}</span>`+(unavailable?'No AI data for this comparison':`<span>${period(old)}</span>`)+(key==='position'?'<small>Closer to 1 is better</small>':'');
  graphData={key,curr,comp:unavailable?[]:comp};
+ document.querySelectorAll('[data-span]').forEach(b=>{b.disabled=!live&&b.dataset.span!=='period';b.title=b.disabled?'Live data only':'';b.setAttribute('aria-pressed',String(b.dataset.span===(live?state.span:'period')))});
+ if(live&&state.span!=='period'&&!key.startsWith('ai')){
+  const rows=Live.long(state.span,s);
+  if(rows){
+   const days=rows.filter(r=>r[2]).map(([date,c,i,p])=>({date,clicks:c,impressions:i,position:p,ctr:100*c/i}));
+   if(days.length>1){
+    graphData={key,curr:days,comp:[],long:state.span==='16'};
+    $('legend').innerHTML=`<span>${datestr(days[0].date)} - ${datestr(days.at(-1).date)}</span><small>Daily · numbers below cover ${period(now)}</small>`;
+   }
+  }else Live.loadLong(state.span,s).then(ok=>{if(ok&&state.scope===s)trend()});
+ }
  const keys=key==='clicks'?['impressions','ctr','ai']:key==='position'?['clicks','impressions','position']:key==='impressions'?['clicks','impressions','ctr']:key==='ctr'?['clicks','impressions','ctr']:['clicks','ai','aiImpressions'];
  $('extra').innerHTML=keys.map(k=>{
   const name={clicks:'Clicks',impressions:'Impressions',ctr:'Avg. CTR',ai:'Google AI clicks',position:'Avg. position',aiImpressions:'AI impressions'}[k];
@@ -120,7 +139,7 @@ function drawGraph(){
  const nx=Math.min(curr.length,w<410?4:w<500?5:7);
  for(let i=0;i<nx;i++){
   const idx=Math.round(i*(curr.length-1)/(nx-1));
-  content+=`<text x="${x(idx)}" y="${h-5}" text-anchor="${!i?'start':i===nx-1?'end':'middle'}">${datestr(curr[idx].date,false)}</text>`;
+  content+=`<text x="${x(idx)}" y="${h-5}" text-anchor="${!i?'start':i===nx-1?'end':'middle'}">${graphData.long?new Date(curr[idx].date+'T00:00:00Z').toLocaleDateString('en-GB',{month:'short',year:'2-digit',timeZone:'UTC'}):datestr(curr[idx].date,false)}</text>`;
  }
  el.innerHTML=`<svg viewBox="0 0 ${w} ${h}" aria-hidden="true"><defs><linearGradient id="area" x2="0" y2="100%"><stop stop-color="#059974" stop-opacity=".17"/><stop offset="1" stop-color="#059974" stop-opacity=".015"/></linearGradient></defs>${content}<path d="${path}L${x1} ${y1}H${x0}Z" fill="url(#area)"/>${comp.length?`<path d="${curve(points(comp))}" stroke="#97a6bc" stroke-width="2.1" stroke-dasharray="5 6" stroke-linecap="round" fill="none"/>`:''}<path d="${path}" stroke="#078365" stroke-width="2.65" fill="none" stroke-linecap="round"/><circle cx="${x1}" cy="${y(curr.at(-1)[key])}" r="4" fill="#078365" stroke="white" stroke-width="1.6"/><g id="cross"></g></svg><div class="tip" id="tip" hidden aria-live="polite"></div>`;
  let idx=curr.length-1;
@@ -187,10 +206,10 @@ function link(path){
 }
 function moves(){
  document.querySelectorAll('[data-dir]').forEach(x=>x.setAttribute('aria-pressed',String(+x.dataset.dir===state.dir)));
- const options={...labels,...Object.fromEntries(Object.entries(typeNames).filter(([k])=>k!=='Blog')),...langs};
+ const options={...labels,...Object.fromEntries(Object.entries(typeNames).filter(([k])=>k!=='Blog')),...(picked(state.type)?{[state.type]:pickName(state.type)}:{})};
  $('pageType').innerHTML=Object.entries(options).map(([v,n])=>`<option value="${v}">${n}</option>`).join('');
  $('pageType').value=state.type;
- const a=old.movers.filter(r=>(state.type==='all'||(state.type==='noBlog'?r[1]!=='Blog':state.type==='blog'?r[1]==='Blog':langs[state.type]?(r[0]==='/'+state.type||r[0].startsWith('/'+state.type+'/')):r[1]===state.type))&&(r[2][0]-r[3][0])*state.dir>0);
+ const a=old.movers.filter(r=>(state.type==='all'||(state.type==='noBlog'?r[1]!=='Blog':state.type==='blog'?r[1]==='Blog':picked(state.type)?((p=>(!p.types.length||p.types.includes(r[1]))&&(!p.langs.length||p.langs.some(l=>inLang(r[0],l))))(picked(state.type))):r[1]===state.type))&&(r[2][0]-r[3][0])*state.dir>0);
  const per=5,ix=state.page*per;
  $('periodText').textContent='Google clicks · '+reportPeriod;
  const rows=a.slice(ix,ix+per).map(([url,type,x,y])=>`<tr><td>${link(url)}</td><td class="muted">${esc(type)}</td>${tr(x[0],y[0])}<td class="${tone(x[0]-y[0])}">${diffpct(x[0],y[0])}</td><td>${rankCell(x[2],y[2])}</td></tr>`);
@@ -200,11 +219,13 @@ function refresh(){
  if(Live.ready&&Live.wanted&&Live.status.state!=='error'&&!Live.has(state.n,state.cmp)){Live.load(state.n,state.cmp).then(()=>refresh());if(Live.on)return}
  const src=Live.on&&Live.has(state.n,state.cmp)?Live.data:DATA;live=src!==DATA;
  now=src[state.n].curr;prior=src[state.n].prev||now;old=src[state.n][state.cmp];
- if(moreScopes[state.scope]&&!(now.days[state.scope]&&old.days[state.scope])){
+ if(picked(state.scope)&&!(now.days[state.scope]&&old.days[state.scope])){
   const want=state.scope;state.scope=state.type='all';
   if(live)Live.loadScope(state.n,state.cmp,want).then(ok=>{if(ok&&state.scope==='all'){state.scope=state.type=want;refresh()}});
  }
- $('morescopes').innerHTML='<span>Page type</span>'+Object.entries(moreScopes).map(([k,v])=>(k==='ja'?'<span>Language</span>':'')+`<button data-scope="${esc(k)}" ${live?'':'disabled title="Live data only"'}>${v}</button>`).join('');
+ $('spans').innerHTML='<span>Chart range</span>'+spans.map(([k,v])=>`<button data-span="${k}">${v}</button>`).join('');
+ const chip=(k,v)=>`<button data-pick="${esc(k)}" ${live?'':'disabled title="Live data only"'}>${v}</button>`;
+ $('morescopes').innerHTML='<span>Page type</span>'+Object.entries(pickTypes).map(([k,v])=>chip(k,v)).join('')+'<span>Language</span>'+Object.entries(langs).map(([k,v])=>chip(k,v)).join('');
  const noAI=total(now).ai==null;
  document.querySelectorAll('#metric option[value^="ai"]').forEach(o=>o.disabled=noAI);
  if(noAI&&state.metric.startsWith('ai'))state.metric='clicks';
@@ -214,7 +235,7 @@ function refresh(){
  renderCards();renderChannels();trend();breakdown('types');breakdown('countries');moves();
 }
 function showView(scope,key){
- if(moreScopes[scope]&&!(now.days[scope]&&old.days[scope])){
+ if(picked(scope)&&!(now.days[scope]&&old.days[scope])){
   if(live)Live.loadScope(state.n,state.cmp,scope).then(ok=>{if(ok)showView(scope,key)});
   return;
  }
@@ -331,6 +352,12 @@ document.addEventListener('click',e=>{
  if(d.scope)showView(d.scope,state.metric);
  if(d.sub){state.metric=d.sub;renderCards();trend();$('metric').focus({preventScroll:true})}
  if(d.dialog)detail(d.dialog);
+ if(d.span){state.span=d.span;trend()}
+ if(d.pick){
+  const p=picked(state.scope)||{types:[],langs:[]},list=langs[d.pick]?p.langs:p.types,at=list.indexOf(d.pick);
+  if(at<0)list.push(d.pick);else list.splice(at,1);
+  showView(pickKey(p),state.metric);
+ }
  if(d.dir){state.dir=+d.dir;state.page=0;moves()}
  if(d.page){state.page+=+d.page;moves();const b=document.querySelector('[data-page="'+d.page+'"]');(b.disabled?document.querySelector('[data-page]:enabled'):b)?.focus({preventScroll:true})}
 });
