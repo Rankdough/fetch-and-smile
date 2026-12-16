@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Best Student Halls | Traffic &amp; rankings</title>
+<meta name="claude:search" content="Best Student Halls traffic and rankings report. An interactive SEO dashboard of Google Search Console clicks, impressions, position and GA4 sessions, with date range and comparison pickers, a daily trend chart, tables by page type and country, page changes, keyword rankings and AI traffic. Light layout with green accents, cards and tables.">
+<meta name="robots" content="noindex,nofollow">
+<link rel="stylesheet" href="style.css">
+<script defer src="data.js"></script><script defer src="app.js"></script>
+</head>
+<body>
+<header><div class="wrap bar">
+<div class="identity"><svg width="37" height="38" viewBox="0 0 40 40" fill="none" aria-hidden="true"><path d="M2 35V14L15 5v30H2Z" fill="#13765e"/><path d="M17 35V2l14 9v24H17Z" fill="#104e40"/><path d="M33 35V17l6 4v14h-6Z" fill="#52b396"/><path d="M7 17h3v4H7zm0 8h3v4H7zm15-12h4v4h-4zm0 8h4v4h-4zm0 8h4v6h-4z" fill="#fff"/></svg><strong>Best Student Halls</strong></div>
+<div class="tools"><button id="notes" class="quiet" aria-label="Data sources"><i data-icon="info"></i><span>Data sources</span></button><button class="primary" id="export"><i data-icon="file"></i>Copy CSV</button></div></div></header>
+<main class="wrap">
+<div class="intro">
+<div><h1>Traffic &amp; rankings</h1><p id="story" aria-live="polite"></p></div>
+<div class="controls">
+<label class="select"><i data-icon="cal"></i><select id="range" aria-label="Reporting period"><option value="7">Last 7 days</option><option value="28" selected>Last 28 days</option><option value="84">Last 12 weeks</option></select><i data-icon="down"></i></label>
+<label class="select"><i data-icon="compare"></i><select id="compare" aria-label="Compare with"><option value="yoy">vs last year</option><option value="prev">vs previous period</option></select><i data-icon="down"></i></label>
+</div></div>
+<div class="cards" id="cards" aria-label="Choose a Google Search metric"></div>
+<div class="overview">
+<section class="trend box">
+<div class="flex linehead"><label class="select clean"><select id="metric" aria-label="Chart metric"><option value="clicks">Google clicks</option><option value="position">Avg. position</option><option value="impressions">Impressions</option><option value="ctr">Click-through rate</option><option value="ai">Google AI clicks</option><option value="aiImpressions">AI impressions</option></select><i data-icon="down"></i></label>
+<div id="selectors" class="segments" role="group" aria-label="Pages shown on chart and in page changes"><button data-scope="all">All pages</button><button data-scope="noBlog">Without blog</button><button data-scope="blog">Blog only</button></div></div>
+<div class="legend" id="legend"></div>
+<div id="graph" tabindex="0" role="group" aria-label="Daily performance chart. Use the arrow keys to view individual days."></div>
+<div id="extra"></div>
+</section>
+<section class="box traffic"><div class="flex"><h2>All traffic</h2><button class="textlink" data-dialog="channels">All channels</button></div>
+<div id="channels"></div></section>
+</div>
+<div class="pair">
+<section class="box list" id="types"></section><section class="box list" id="countries"></section>
+</div>
+<section class="box list moves" id="changes">
+<div class="flex moveshead"><h2>Page changes</h2><div class="segments" id="direction" role="group" aria-label="Sort by change"><button data-dir="1">Top gains</button><button data-dir="-1">Top declines</button></div></div>
+<div class="flex movefilter"><div class="scopeinfo" id="periodText"></div><label class="select small"><select id="pageType" aria-label="Filter pages by type"></select><i data-icon="down"></i></label></div>
+<div id="movetable"></div>
+</section>
+<div class="lower"><button class="box more" data-dialog="queries"><i data-icon="rank"></i><div><h2>Keyword rankings</h2><span id="querysub"></span></div><i data-icon="right"></i></button><button class="box more" data-dialog="ai"><i data-icon="spark"></i><div><h2>AI traffic</h2><span id="aisub"></span></div><i data-icon="right"></i></button></div>
+<footer><span>Best Student Halls &nbsp; / &nbsp; Data to 12 Dec 2026</span><strong>RankDough</strong></footer>
+</main>
+<dialog id="modal" aria-labelledby="modalHeading"><div class="dialoghead flex"><h2 id="modalHeading"></h2><button id="close" aria-label="Close dialog"><i data-icon="close"></i></button></div><div id="body"></div></dialog>
+</body></html>
