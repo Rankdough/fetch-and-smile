@@ -71,13 +71,13 @@ var Live=(function(){
  const triple=r=>r?[r.clicks||0,r.impressions||0,r.impressions?r3(r.position):null]:[0,0,null];
 
  let mcp=null,end=null,on=false,wanted=true,busy=null,listener=()=>{};
- const data={},jobs={};
+ const data={},jobs={};let since=0;
  const status={state:'snapshot',text:'',action:null};
  function set(state,text,action){status.state=state;status.text=text;status.action=action||null;listener()}
 
  const wait=ms=>new Promise(r=>setTimeout(r,ms));
  async function call(input,fresh){
-  const opts={cache:{staleTime:fresh?36e5:216e5,gcTime:864e5}};
+  const opts={cache:{staleTime:since?Math.max(0,Date.now()-since):fresh?36e5:216e5,gcTime:864e5}};
   let res;
   try{res=await mcp.callTool(SERVER,TOOL,input,opts)}
   catch(e){
@@ -293,6 +293,13 @@ var Live=(function(){
   get end(){return end},
   onStatus(fn){listener=fn},
   useSnapshot(){wanted=false;on=false;busy=null;set('snapshot','Saved snapshot · 12 Dec 2026',mcp?'View live':null)},
-  useLive(){wanted=true}
+  useLive(){wanted=true},
+  reload(){
+   if(!mcp||Object.keys(jobs).length)return false;
+   since=Date.now();end=null;on=false;wanted=true;
+   set('loading','Refreshing Search Console data…');
+   for(const o of [data,raw,longRows,longParts])for(const k in o)delete o[k];
+   return true;
+  }
  };
 })();

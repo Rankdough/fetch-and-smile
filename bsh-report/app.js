@@ -403,12 +403,14 @@ function showStatus(){
  const s=Live.status,bar=$('live');
  bar.dataset.state=s.state;$('livetext').textContent=s.text;
  const b=$('liveaction');b.hidden=!s.action;b.textContent=s.action||'';
+ $('liverefresh').hidden=!Live.ready||s.state==='loading';
 }
 Live.onStatus(showStatus);
 $('liveaction').onclick=()=>{
  if(Live.status.action==='View snapshot'){Live.useSnapshot();refresh()}
  else{Live.useLive();Live.load(state.n,state.cmp).then(()=>refresh())}
 };
+$('liverefresh').onclick=()=>{if(Live.reload())refresh()};
 refresh();showStatus();
 Live.start().then(()=>refresh());
 new ResizeObserver(drawGraph).observe($('graph'));
