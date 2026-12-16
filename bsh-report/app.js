@@ -99,7 +99,14 @@ function trend(){
  const aiA=picked(s)?a:total(aiNow,s),aiB=picked(s)?b:total(aiOld,s);
  $('legend').innerHTML=`<span>${period(N)}</span>`+(unavailable?'No AI data for this comparison':`<span>${period(O)}</span>`)+(key==='position'?'<small>Closer to 1 is better</small>':'')+(isAI&&live?'<small>Saved Search Console data to 12 Dec 2026</small>':'');
  graphData={key,curr,comp:unavailable?[]:comp};
- document.querySelectorAll('[data-span]').forEach(b=>{b.disabled=(!live||isAI)&&b.dataset.span!=='period';b.title=!b.disabled?'':isAI?'AI data covers the selected period only':'Live data only';b.setAttribute('aria-pressed',String(b.dataset.span===(live&&!isAI?state.span:'period')))});
+ document.querySelectorAll('[data-span]').forEach(b=>{b.disabled=!live&&!isAI&&b.dataset.span!=='period';b.title=b.disabled?'Live data only':'';b.setAttribute('aria-pressed',String(b.dataset.span===(live||isAI?state.span:'period')))});
+ if(isAI&&state.span!=='period'){
+  const k={all:'aiAll',blog:'aiBlog',noBlog:'aiNoBlog'}[s],h=DATA[84],all=h.prev.days[k].concat(h.curr.days[k]);
+  const from=new Date(h.curr.end+'T00:00:00Z');from.setUTCMonth(from.getUTCMonth()-(+state.span));
+  const days=all.filter(r=>r[0]>from.toISOString().slice(0,10)).map(([date,c,i])=>({date,ai:c,aiImpressions:i}));
+  graphData={key,curr:days,comp:[]};
+  $('legend').innerHTML=`<span>${datestr(days[0].date)} - ${datestr(days.at(-1).date)}</span><small>Daily · saved AI data starts ${datestr(all[0][0])} · numbers below cover ${period(N)}</small>`;
+ }
  if(live&&state.span!=='period'&&!isAI){
   const rows=Live.long(state.span,s);
   if(rows){
