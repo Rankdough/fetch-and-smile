@@ -5,7 +5,7 @@ const paths={
  info:'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0M12 11v6M12 7h.01',
  download:'M4 16v4h16v-4M12 3v12M7 10l5 5 5-5',down:'m6 9 6 6 6-6',right:'m9 6 6 6-6 6',
  cal:'M5 5h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 2-2M7 3v4M17 3v4M3 10h18',
- compare:'M3 8h17l-4-4M21 16H4l4 4',close:'M5 5l14 14M19 5 5 19',expand:'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5',
+ compare:'M3 8h17l-4-4M21 16H4l4 4',close:'M5 5l14 14M19 5 5 19',pin:'M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.800-7 11-7 11ZM12 12.500a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5Z',expand:'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5',
  clicks:'m8 8 13 5-5 2 5 5-1 1-5-5-2 5zM8 2v2M2 8h2M3 3l2 2M4 13l1-1M12 5l2-2',
  noBlog:'M3 7l9-4 9 4-9 4zM3 12l9 4 9-4M3 17l9 4 9-4',
  blog:'M5 3h10l4 4v14H5zM14 3v5h5M9 12h6M9 16h6',
@@ -21,8 +21,8 @@ const paths={
 const svg=n=>`<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${paths[n]}"/></svg>`;
 const icon=n=>'<i>'+svg(n)+'</i>';
 document.querySelectorAll('i[data-icon]').forEach(i=>i.innerHTML=svg(i.dataset.icon));
-const labels={all:'All pages',noBlog:'Without blog',blog:'Blog only'}, typeNames={'Property & area':'Properties & areas',City:'Cities',Blog:'Blog',University:'Universities',Homepage:'Homepage',Country:'Countries',Other:'Other pages'};
-const typeIcons={'Property & area':'prop',City:'city',Blog:'blog',University:'uni',Homepage:'home',Country:'globe',Other:'noBlog'};
+const labels={all:'All pages',noBlog:'Without blog',blog:'Blog only'}, typeNames={Property:'Properties',Area:'Areas','Property & area':'Properties & areas',City:'Cities',Blog:'Blog',University:'Universities',Homepage:'Homepage',Country:'Countries',Other:'Other pages'};
+const typeIcons={Property:'prop',Area:'pin','Property & area':'prop',City:'city',Blog:'blog',University:'uni',Homepage:'home',Country:'globe',Other:'noBlog'};
 const count=n=>n==null?'N/A':Math.round(n).toLocaleString('en-GB');
 const dec=(n,k=1)=>n==null?'N/A':n.toLocaleString('en-GB',{minimumFractionDigits:k,maximumFractionDigits:k});
 const compact=n=>n==null?'N/A':n>=1000000?dec(n/1000000,2)+'m':n>=1000?dec(n/1000)+'k':count(n);
@@ -36,7 +36,8 @@ const tag=(d,unit='%',k=1)=>d==null?'<span class="badge">N/A</span>':`<span clas
 const datestr=(iso,year=true)=>new Date(iso+'T00:00:00Z').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:year?'numeric':undefined,timeZone:'UTC'});
 const period=r=>datestr(r.start,false)+' - '+datestr(r.end);
 const fmt=(n,key)=>n==null?'N/A':key==='position'?dec(n):key==='ctr'?dec(n,2)+'%':count(n);
-const pickTypes={City:'Cities',University:'Universities','Property & area':'Properties & areas',Homepage:'Homepage',Country:'Countries',Other:'Other pages'};
+const pickTypes={City:'Cities',University:'Universities',Property:'Properties',Area:'Areas',Homepage:'Homepage',Country:'Countries',Other:'Other pages'};
+for(const n in DATA)for(const k in DATA[n])for(const list of [DATA[n][k].movers,DATA[n][k].aiMovers])for(const r of list||[])if(r[1]==='Property & area')r[1]=Live.classify(r[0]);
 const langs={ja:'Japanese',tr:'Turkish'};
 // A picked set of page types and languages is one scope, written 'x:Type,Type;lang,lang'.
 const picked=s=>{if(typeof s!=='string'||!s.startsWith('x:'))return null;const [t,l]=s.slice(2).split(';');return {types:t?t.split(','):[],langs:l?l.split(','):[]}};
@@ -217,7 +218,7 @@ function groups(field,ref=old){
 function breakdown(field){
  const isType=field==='types',rows=groups(field).slice(0,5),max=rows[0][1][0];
  $(field).innerHTML=`<div class="flex"><h2>${isType?'By page type':'By country'}</h2><button class="textlink" data-dialog="${field}" aria-label="View all ${isType?'page types':'countries'}">View all</button></div><p class="sub">Google clicks · ${isType?'All page types':'All pages by searcher location'}</p>`+
- table([isType?'Page type':'Country','Clicks','Change','Avg. pos.'],rows.map(([name,a,b])=>`<tr><td><div class="rowlabel">${isType?icon(typeIcons[name]):flag(name)}${esc(isType?typeNames[name]:name)}<span class="mini"><i style="width:${100*a[0]/max}%"></i></span></div></td><td>${count(a[0])}</td><td class="${tone(a[0]-b[0])}" title="${count(b[0])} previously · ${diffpct(a[0],b[0])}">${signed(a[0]-b[0])}</td><td>${rankCell(a[2],b[2])}</td></tr>`));
+ table([isType?'Page type':'Country','Clicks','Change','Avg. pos.'],rows.map(([name,a,b])=>`<tr><td><div class="rowlabel">${isType?icon(typeIcons[name]):flag(name)}${isType?`<button class="typelink" data-toptype="${esc(name)}" title="See the top ${esc(typeNames[name].toLowerCase())}">${esc(typeNames[name])}</button>`:esc(name)}<span class="mini"><i style="width:${100*a[0]/max}%"></i></span></div></td><td>${count(a[0])}</td><td class="${tone(a[0]-b[0])}" title="${count(b[0])} previously · ${diffpct(a[0],b[0])}">${signed(a[0]-b[0])}</td><td>${rankCell(a[2],b[2])}</td></tr>`));
 }
 function link(path){
  const url=path.startsWith('/')?'https://www.beststudenthalls.com'+path:path;
@@ -225,7 +226,7 @@ function link(path){
 }
 function moves(){
  document.querySelectorAll('[data-dir]').forEach(x=>x.setAttribute('aria-pressed',String(+x.dataset.dir===state.dir)));
- const options={...labels,...Object.fromEntries(Object.entries(typeNames).filter(([k])=>k!=='Blog')),...(picked(state.type)?{[state.type]:pickName(state.type)}:{})};
+ const options={...labels,...Object.fromEntries(Object.entries(typeNames).filter(([k])=>k!=='Blog'&&k!=='Property & area')),...(picked(state.type)?{[state.type]:pickName(state.type)}:{})};
  $('pageType').innerHTML=Object.entries(options).map(([v,n])=>`<option value="${v}">${n}</option>`).join('');
  $('pageType').value=state.type;
  const a=old.movers.filter(r=>(state.type==='all'||(state.type==='noBlog'?r[1]!=='Blog':state.type==='blog'?r[1]==='Blog':picked(state.type)?((p=>(!p.types.length||p.types.includes(r[1]))&&(!p.langs.length||p.langs.some(l=>inLang(r[0],l))))(picked(state.type))):r[1]===state.type))&&(r[2][0]-r[3][0])*state.dir>0);
@@ -261,7 +262,7 @@ function refresh(){
 }
 const topState={type:'all',more:false};
 function topPages(){
- const names={all:'All pages',Blog:'Blog',City:'Cities',University:'Universities','Property & area':'Properties & areas',Country:'Countries',Homepage:'Homepage',Other:'Other pages'};
+ const names={all:'All pages',Blog:'Blog',City:'Cities',University:'Universities',Property:'Properties',Area:'Areas',Country:'Countries',Homepage:'Homepage',Other:'Other pages'};
  const rank=(p,s)=>s[2][0]-p[2][0]||s[2][1]-p[2][1];
  const src=old.top||(()=>{const all=old.movers.slice().sort(rank),o={all:all.slice(0,10)};for(const t of Object.keys(names))if(t!=='all')o[t]=all.filter(r=>r[1]===t).slice(0,10);return o})();
  if(!(src[topState.type]||[]).length)topState.type='all';
@@ -272,6 +273,13 @@ function topPages(){
  $('toptable').innerHTML=!list.length?'<p class="sub">No pages with clicks in this period.</p>':table(['Page','Clicks','Before','Change','Change %','Impressions','Avg. pos.'],rows,'movetable')+`<div class="pager"><span aria-live="polite">Top ${shown.length} of ${list.length}${old.top?'':' · saved data lists pages whose clicks changed'}</span><div>${list.length>5?`<button id="topmore">${topState.more?'Show top 5':'Show all '+list.length}</button>`:''}</div></div>`;
 }
 document.addEventListener('click',e=>{
+ const jump=e.target.closest('[data-toptype]');
+ if(jump){
+  const k=jump.dataset.toptype;topState.type=k==='Property & area'?'Property':k;topState.more=true;
+  $('topbody').hidden=false;$('toptoggle').setAttribute('aria-expanded','true');$('toplabel').textContent='Hide';
+  topPages();$('toppages').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});
+  document.querySelector('[data-top][aria-pressed=true]')?.focus({preventScroll:true});return;
+ }
  const t=e.target.closest('#toptoggle');
  if(t){const open=$('topbody').hidden;$('topbody').hidden=!open;t.setAttribute('aria-expanded',String(open));$('toplabel').textContent=open?'Hide':'Show';return}
  const b=e.target.closest('[data-top]');if(b){topState.type=b.dataset.top;topState.more=false;topPages();document.querySelector('[data-top="'+CSS.escape(topState.type)+'"]')?.focus({preventScroll:true});return}

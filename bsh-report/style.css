@@ -273,3 +273,29 @@ body.nofull{overflow:hidden}
 .toptabs{display:flex;flex-wrap:wrap;width:fit-content;max-width:100%;margin-bottom:10px}
 #toptable{overflow-x:auto}
 @media print{#topbody{display:block!important}.topbtn{display:none}}
+
+.typelink{font:inherit;color:inherit;text-align:left;padding:0;background:none;border:0;cursor:pointer;text-decoration:underline;text-decoration-color:#b9cbc5;text-underline-offset:3px}
+.typelink:hover{color:var(--green);text-decoration-color:currentColor}
+#toppages{scroll-margin-top:14px}
+
+.tabs{display:flex;gap:4px;margin-top:18px;border-bottom:1px solid var(--line)}
+.tabs button{font:inherit;font-size:.92rem;font-weight:600;color:var(--muted);padding:10px 14px;border:0;background:none;border-bottom:2.5px solid transparent;margin-bottom:-1px;cursor:pointer}
+.tabs button:hover{color:var(--green)}
+.tabs button[aria-selected=true]{color:var(--dark);border-bottom-color:var(--dark)}
+.sample{background:#fff7e6;border:1px solid #efd9a8;color:#6b4b00;border-radius:11px;padding:11px 15px;font-size:.87rem;margin-bottom:18px}
+.aucards{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:14px;margin-bottom:18px}
+.aucard{padding:16px 17px;display:flex;flex-direction:column;gap:7px}
+.aucard strong{font-size:1.6rem;letter-spacing:-.04em;color:#9aa9a6}
+.aucard .iconlabel{font-size:.84rem;gap:7px;color:var(--muted)}.aucard .iconlabel svg{width:16px}
+.aucard .base{font-size:.78rem;color:var(--muted)}
+.aubox{padding:var(--pad);margin-bottom:18px}.pair .aubox{margin-bottom:0}
+.auchart{height:190px}.auchart svg{width:100%;height:100%}
+.aubar{display:grid;grid-template-columns:78px 1fr 44px;align-items:center;gap:12px;font-size:.86rem;padding:8px 0}
+.aubar i{display:block;height:9px;border-radius:9px;background:#eef2f1;overflow:hidden}.aubar b{display:block;margin:0;height:100%;background:#9fd8c8;border-radius:9px}
+.aubar em{font-style:normal;text-align:right;color:#9aa9a6}
+.autable{overflow-x:auto}.autable table{width:100%;border-collapse:collapse;font-size:.86rem}
+.autable th,.autable td{text-align:right;padding:9px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+.autable th:first-child,.autable td:first-child{text-align:left}
+.autable th{color:var(--muted);font-weight:600;font-size:.8rem}.autable td{color:#7d8f8b}
+@media(max-width:1130px){.aucards{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:560px){.aucards{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}}

@@ -14,6 +14,7 @@ var Live=(function(){
   country:H+'/[a-z]{2}/?(\\?.*)?$',
   deep:H+'/[a-z]{2}/[^/?]+/[^/?]+',
   notProp:H+'(/blog/|/property/|/[a-z]{2}/[^/]+/student-accommodation/|/student-accommodation/[^/?]+)',
+  area:H+'/('+AREAS.rx+')/?(\\?.*)?$',
   known:H+'(/blog/|/property/|/[a-z]{2}/[^/?]+/[^/?]+|/student-accommodation/[^/?]+|/[a-z]{2}/?(\\?.*)?$|/?(\\?.*)?$)'
  };
  const inc=e=>({dimension:'page',operator:'includingRegex',expression:e});
@@ -22,7 +23,8 @@ var Live=(function(){
   Blog:[inc(RX.blog)],
   City:[inc(RX.city),exc(RX.blogUni)],
   University:[inc(RX.uni)],
-  'Property & area':[inc(RX.deep),exc(RX.notProp)],
+  Property:[inc(RX.deep),exc(RX.notProp),exc(RX.area)],
+  Area:[inc(RX.area)],
   Homepage:[inc(RX.home)],
   Country:[inc(RX.country),exc(RX.home)],
   Other:[exc(RX.known)]
@@ -31,7 +33,7 @@ var Live=(function(){
  const P='^(?:/(?:ja|tr))?';
  const CL=[['Homepage',new RegExp(P+'/?(\\?.*)?$')],['Blog',new RegExp(P+'/blog/')],['University',new RegExp(P+'/property/')],
   ['City',new RegExp(P+'(/[a-z]{2}/[^/]+/student-accommodation/|/student-accommodation/[^/?]+)')],
-  ['Country',new RegExp(P+'/[a-z]{2}/?(\\?.*)?$')],['Property & area',new RegExp(P+'/[a-z]{2}/[^/?]+/[^/?]+')]];
+  ['Country',new RegExp(P+'/[a-z]{2}/?(\\?.*)?$')],['Area',new RegExp(P+'/('+AREAS.rx+')/?(\\?.*)?$')],['Property',new RegExp(P+'/[a-z]{2}/[^/?]+/[^/?]+')]];
  function classify(key){
   if(!key.startsWith('/'))return 'Other';
   for(const [t,r] of CL)if(r.test(key))return t;
@@ -290,7 +292,7 @@ var Live=(function(){
   return true;
  }
  return {
-  data,status,has,load,start,hasScope,loadScope,long,loadLong,
+  data,status,has,load,classify,start,hasScope,loadScope,long,loadLong,
   get on(){return on},
   get ready(){return !!mcp},
   get wanted(){return wanted},
