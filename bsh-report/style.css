@@ -348,3 +348,5 @@ body.nofull{overflow:hidden}
 .gaitem em{font-style:normal;font-weight:700;font-size:.8rem;min-width:58px;text-align:right;white-space:nowrap}.gaitem em.up{color:var(--up)}.gaitem em.loss{color:var(--loss)}.gaitem em.muted{color:var(--muted);font-weight:600}
 .hfoot{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:12px;font-size:.8rem;color:var(--muted)}
 #healthtoggle{background:#fff;cursor:pointer}#healthtoggle:hover{background:#f1f5f3}#healthtoggle[aria-expanded=true] svg{transform:rotate(180deg)}
+.rtchart{border:1px solid var(--line);border-radius:11px;padding:13px 15px 8px;margin-bottom:14px}.rtchart svg{width:100%;height:auto;display:block}
+.rtcharthead{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:.84rem;margin-bottom:6px}.rtcharthead span{color:var(--muted);font-size:.78rem}.rtax{font-size:11px;fill:#6b7c79}

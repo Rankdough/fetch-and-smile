@@ -7,12 +7,12 @@
  const mon=s=>new Date(s).toLocaleDateString('en-GB',{month:'short',year:'2-digit',timeZone:'UTC'});
  const view=()=>$('viewAuthority');
  let mcpP=null,since=0,started=false;
- const st={cmp:30,tag:'',move:'all',q:'',sort:'traffic',dir:-1,more:false,rows:null,err:null};
+ const st={cmp:30,tag:'',move:'all',q:'',sort:'traffic',dir:-1,more:false,rows:null,err:null,hist:null};
 
  const getMcp=()=>mcpP||(mcpP=(window.claude&&window.claude.use?window.claude.use('mcp'):Promise.resolve(null)).catch(()=>null));
- async function call(tool,input,free){
+ async function call(tool,input,free,keep){
   const mcp=await getMcp();if(!mcp)throw {code:'no_mcp'};
-  const opts={cache:{staleTime:since?Math.max(0,Date.now()-since):free?864e5:2592e5,gcTime:12096e5}};
+  const opts={cache:{staleTime:since?Math.max(0,Date.now()-since):keep?12096e5:free?864e5:2592e5,gcTime:12096e5}};
   let res;
   try{res=await mcp.callTool(SERVER,tool,input,opts)}
   catch(e){if(!e||!e.retryable)throw e;await new Promise(r=>setTimeout(r,Math.min(e.retryAfterMs||0,30000)+1200));res=await mcp.callTool(SERVER,tool,input,opts)}
@@ -105,6 +105,26 @@
    st.rows=p.overviews||[];
   }catch(e){st.err=e}
   drawTracker();
+  if(st.rows&&!st.hist)trend();
+ }
+ // Rank Tracker has no history call, so read the tracked positions once a week, going back 12 weeks.
+ async function trend(){
+  const dates=Array.from({length:13},(_,i)=>back(today,7*i)),out=[];let next=0;
+  const one=async d=>{try{const p=await call('rank-tracker-overview',{project_id:PROJECT,device:'desktop',date:d,limit:1000,select:['keyword','position']},true,d!==today);return {date:d,pos:new Map((p.overviews||[]).map(k=>[k.keyword,k.position]))}}catch{return null}};
+  await Promise.all(Array.from({length:3},async()=>{while(next<dates.length){const i=next++;out[i]=await one(dates[i])}}));
+  st.hist=out.filter(Boolean).sort((a,b)=>a.date<b.date?-1:1);drawTracker();
+ }
+ function trendChart(scoped){
+  if(!st.hist)return '<p class="aumsg">Loading the weekly trend…</p>';
+  const names=new Set(scoped.map(k=>k.keyword));
+  const pts=st.hist.map(h=>{const v=[...h.pos].filter(([k,p])=>names.has(k)&&p!=null).map(x=>x[1]);return v.length?{d:h.date,avg:sum(v)/v.length,n:v.length}:null}).filter(Boolean);
+  if(pts.length<2)return '<p class="aumsg">Not enough tracking history yet for a trend.</p>';
+  const w=1000,h=190,l=34,r=12,t=12,b=24,lo=Math.max(1,Math.floor(Math.min(...pts.map(p=>p.avg))-1)),hi=Math.ceil(Math.max(...pts.map(p=>p.avg))+1);
+  const x=i=>l+(w-l-r)*i/(pts.length-1),y=v=>t+(h-t-b)*(v-lo)/(hi-lo||1);
+  const step=Math.max(1,Math.ceil((hi-lo)/4)),ticks=[];for(let v=lo;v<=hi;v+=step)ticks.push(v);
+  const d=pts.map((p,i)=>(i?'L':'M')+x(i).toFixed(1)+' '+y(p.avg).toFixed(1)).join('');
+  const every=Math.ceil(pts.length/7);
+  return `<div class="rtchart"><div class="rtcharthead"><b>Average position</b><span>Weekly, ${esc(datestr(pts[0].d,false))} to ${esc(datestr(pts[pts.length-1].d,false))} · ${dec(pts[0].avg)} to ${dec(pts[pts.length-1].avg)} · lower is better</span></div><svg viewBox="0 0 ${w} ${h}" role="img" aria-label="Average position of tracked keywords by week">${ticks.map(v=>`<line x1="${l}" x2="${w-r}" y1="${y(v)}" y2="${y(v)}" stroke="#e6ecea"/><text x="${l-8}" y="${y(v)+4}" text-anchor="end" class="rtax">${v}</text>`).join('')}<path d="${d}" fill="none" stroke="#f28c28" stroke-width="2.4" stroke-linejoin="round"/>${pts.map((p,i)=>`<circle cx="${x(i)}" cy="${y(p.avg)}" r="4" fill="#fff" stroke="#f28c28" stroke-width="2"><title>${esc(datestr(p.d))}: average position ${dec(p.avg)}, ${p.n} keywords in the top 100</title></circle>${i%every===0||i===pts.length-1?`<text x="${x(i)}" y="${h-6}" text-anchor="${i===0?'start':i===pts.length-1?'end':'middle'}" class="rtax">${esc(datestr(p.d,false))}</text>`:''}`).join('')}</svg></div>`;
  }
  const kd=n=>n==null?'<span class="rtkd">N/A</span>':`<span class="rtkd" data-l="${n>70?4:n>30?3:n>10?2:1}">${n}</span>`;
  function drawTracker(){
@@ -142,6 +162,7 @@
  <div class="rttile"><span>Positions</span><div class="rtstack">${groups.map(([t,c,col])=>c?`<i style="flex:${c};background:${col}" title="${t}: ${c}"></i>`:'').join('')}</div><div class="rtlegend">${groups.map(([t,c,col])=>`<span><i style="background:${col}"></i>${t} <b>${c}</b></span>`).join('')}</div></div>
  <div class="rttile"><span>Movement</span><div class="rtmoves"><b class="up">▲ ${cnt.up+cnt.new}</b><b class="loss">▼ ${cnt.down+cnt.lost}</b></div><small>${cnt.new} new in the top 100, ${cnt.lost} dropped out</small>${topFeat.length?`<small>On these results pages: ${topFeat.map(([f,c])=>esc(f)+' '+c).join(', ')}</small>`:''}</div>
 </div>
+${trendChart(scoped)}
 <div class="rtfilter"><div class="segments">${[['all','All'],['up','Improved'],['down','Declined'],['new','New'],['lost','Lost']].map(([v,t])=>`<button data-rtmove="${v}" aria-pressed="${st.move===v}">${t}</button>`).join('')}</div><span>${count(rows.length)} keywords</span></div>
 <div class="autable rttable"><table><thead><tr>${th('keyword','Keyword')}<th scope="col">Location</th><th scope="col">SERP features</th>${th('position','Position')}${th('change','Change')}${th('volume','Volume')}${th('kd','KD')}${th('traffic','Traffic')}${th('tdiff','Change')}<th scope="col" class="rturl">URL</th>${th('updated','Updated')}</tr></thead><tbody>${shown.map(k=>{
    const f=[...new Set((k.serp_features||[]).map(x=>FEAT[x]).filter(Boolean))],u=safe(k.url);
@@ -173,7 +194,7 @@ ${rows.length>25?`<button class="textlink rtmore" id="rtmore">${st.more?'Show to
  }
  document.addEventListener('click',e=>{
   const t=e.target.closest('[data-tab]');if(t)return show(t.dataset.tab);
-  if(e.target.closest('#aurefresh')){since=Date.now();return render()}
+  if(e.target.closest('#aurefresh')){since=Date.now();st.hist=null;return render()}
   const s=e.target.closest('[data-rtsort]');if(s){const k=s.dataset.rtsort;if(st.sort===k)st.dir=-st.dir;else{st.sort=k;st.dir=k==='keyword'||k==='position'?1:-1}return drawTracker()}
   const m=e.target.closest('[data-rtmove]');if(m){st.move=m.dataset.rtmove;st.more=false;return drawTracker()}
   if(e.target.closest('#rtmore')){st.more=!st.more;drawTracker()}
