@@ -7,7 +7,7 @@
  const mon=s=>new Date(s).toLocaleDateString('en-GB',{month:'short',year:'2-digit',timeZone:'UTC'});
  const view=()=>$('viewAuthority');
  let mcpP=null,since=0,started=false;
- const st={cmp:30,tag:'',move:'all',q:'',sort:'traffic',dir:-1,more:false,rows:null,err:null,hist:null};
+ const st={cmp:30,tag:'',move:'all',q:'',sort:'traffic',dir:-1,more:false,rows:null,err:null,hist:null,f:{pos:'',loc:'',vol:'',kd:'',feat:'',type:''}};
 
  const getMcp=()=>mcpP||(mcpP=(window.claude&&window.claude.use?window.claude.use('mcp'):Promise.resolve(null)).catch(()=>null));
  async function call(tool,input,free,keep){
@@ -141,7 +141,17 @@
   const feats={};scoped.forEach(k=>[...new Set((k.serp_features||[]).map(f=>FEAT[f]).filter(Boolean))].forEach(f=>feats[f]=(feats[f]||0)+1));
   const topFeat=Object.entries(feats).sort((a,b)=>b[1]-a[1]).slice(0,4);
   const q=st.q.trim().toLowerCase();
-  let rows=scoped.filter(k=>(!q||String(k.keyword).toLowerCase().includes(q))&&(st.move==='all'||(st.move==='up'?['up','new'].includes(state(k)):st.move==='down'?['down','lost'].includes(state(k)):state(k)===st.move)));
+  const F=st.f,feat=k=>[...new Set((k.serp_features||[]).map(x=>FEAT[x]).filter(Boolean))],ptype=k=>{const p=path(safe(k.url));return p?Live.classify(p):''};
+  const TEST={
+   pos:{top3:k=>k.position!=null&&k.position<=3,top10:k=>k.position!=null&&k.position<=10,p4:k=>k.position>3&&k.position<=10,p11:k=>k.position>10&&k.position<=20,p21:k=>k.position>20&&k.position<=50,p51:k=>k.position>50,none:k=>k.position==null},
+   vol:{v1000:k=>(k.volume||0)>=1000,v100:k=>(k.volume||0)>=100&&k.volume<1000,v0:k=>(k.volume||0)<100},
+   kd:{easy:k=>k.keyword_difficulty!=null&&k.keyword_difficulty<=10,med:k=>k.keyword_difficulty>10&&k.keyword_difficulty<=30,hard:k=>k.keyword_difficulty>30&&k.keyword_difficulty<=70,super:k=>k.keyword_difficulty>70}};
+  const pass=k=>(!F.pos||TEST.pos[F.pos](k))&&(!F.vol||TEST.vol[F.vol](k))&&(!F.kd||TEST.kd[F.kd](k))&&(!F.loc||k.country===F.loc)&&(!F.feat||feat(k).includes(F.feat))&&(!F.type||ptype(k)===F.type);
+  const locs=[...new Set(scoped.map(k=>k.country).filter(Boolean))].sort(),featList=Object.keys(feats).sort((a,b)=>feats[b]-feats[a]),types=[...new Set(scoped.map(ptype).filter(Boolean))].sort();
+  const TN={Blog:'Blog',City:'City pages',University:'University pages',Property:'Property pages',Area:'Area pages',Homepage:'Homepage',Country:'Country pages',Other:'Other pages'};
+  const sel=(id,label,opts)=>`<label class="rtsel">${label}<select data-rtf="${id}"><option value="">All</option>${opts.map(([v,t])=>`<option value="${esc(v)}"${F[id]===v?' selected':''}>${esc(t)}</option>`).join('')}</select></label>`;
+  const active=Object.values(F).filter(Boolean).length;
+  let rows=scoped.filter(k=>pass(k)&&(!q||String(k.keyword).toLowerCase().includes(q))&&(st.move==='all'||(st.move==='up'?['up','new'].includes(state(k)):st.move==='down'?['down','lost'].includes(state(k)):state(k)===st.move)));
   const key={keyword:k=>String(k.keyword).toLowerCase(),position:k=>k.position==null?999:k.position,change:k=>{const s=state(k);return s==='new'?500:s==='lost'?-500:move(k)||0},volume:k=>k.volume||0,kd:k=>k.keyword_difficulty==null?-1:k.keyword_difficulty,traffic:k=>k.traffic||0,tdiff:k=>k.traffic_diff||0,updated:k=>k.serp_updated||''}[st.sort];
   rows=rows.slice().sort((a,b)=>{const x=key(a),y=key(b);return (x<y?-1:x>y?1:0)*st.dir});
   const shown=st.more?rows:rows.slice(0,25);
@@ -163,7 +173,8 @@
  <div class="rttile"><span>Movement</span><div class="rtmoves"><b class="up">▲ ${cnt.up+cnt.new}</b><b class="loss">▼ ${cnt.down+cnt.lost}</b></div><small>${cnt.new} new in the top 100, ${cnt.lost} dropped out</small>${topFeat.length?`<small>On these results pages: ${topFeat.map(([f,c])=>esc(f)+' '+c).join(', ')}</small>`:''}</div>
 </div>
 ${trendChart(scoped)}
-<div class="rtfilter"><div class="segments">${[['all','All'],['up','Improved'],['down','Declined'],['new','New'],['lost','Lost']].map(([v,t])=>`<button data-rtmove="${v}" aria-pressed="${st.move===v}">${t}</button>`).join('')}</div><span>${count(rows.length)} keywords</span></div>
+<div class="rtfilter"><div class="segments">${[['all','All'],['up','Improved'],['down','Declined'],['new','New'],['lost','Lost']].map(([v,t])=>`<button data-rtmove="${v}" aria-pressed="${st.move===v}">${t}</button>`).join('')}</div><span>${count(rows.length)} of ${count(n)} keywords</span></div>
+<div class="rtbar rtfilters">${sel('pos','Position',[['top3','Top 3'],['top10','Top 10'],['p4','4 to 10'],['p11','11 to 20'],['p21','21 to 50'],['p51','51 to 100'],['none','Not in top 100']])}${sel('vol','Volume',[['v1000','1,000 and over'],['v100','100 to 999'],['v0','Under 100']])}${sel('kd','KD',[['easy','0 to 10, easy'],['med','11 to 30, medium'],['hard','31 to 70, hard'],['super','71 and over, very hard']])}${sel('feat','SERP feature',featList.map(f=>[f,f]))}${sel('type','Ranking page',types.map(t=>[t,TN[t]||t]))}${locs.length>1?sel('loc','Location',locs.map(l=>[l,l])):''}${active?`<button class="textlink" id="rtclear">Clear ${active} filter${active>1?'s':''}</button>`:''}</div>
 <div class="autable rttable"><table><thead><tr>${th('keyword','Keyword')}<th scope="col">Location</th><th scope="col">SERP features</th>${th('position','Position')}${th('change','Change')}${th('volume','Volume')}${th('kd','KD')}${th('traffic','Traffic')}${th('tdiff','Change')}<th scope="col" class="rturl">URL</th>${th('updated','Updated')}</tr></thead><tbody>${shown.map(k=>{
    const f=[...new Set((k.serp_features||[]).map(x=>FEAT[x]).filter(Boolean))],u=safe(k.url);
    return `<tr><td><span class="rtkw">${esc(k.keyword)}</span>${(k.tags||[]).map(t=>`<span class="rttag">${esc(t)}</span>`).join('')}</td><td>${esc(k.country||'')}</td><td class="rtfeat">${f.slice(0,5).map(x=>`<abbr title="${esc(x)}"${x==='AI Overview'?' class="ai"':''}>${esc(SHORT[x]||x.slice(0,3))}</abbr>`).join('')}</td><td><b>${k.position==null?'<span class="rtnone">Not in top 100</span>':k.position}</b></td><td>${change(k)}</td><td>${num(k.volume)}</td><td>${kd(k.keyword_difficulty)}</td><td>${k.traffic?count(k.traffic):'0'}</td><td>${tchange(k)}</td><td class="rturl">${u?`<a href="${esc(u)}" target="_blank" rel="noopener" title="${esc(u)}">${esc(path(u))}</a>`:''}</td><td>${k.serp_updated?esc(datestr(String(k.serp_updated).slice(0,10),false)):''}</td></tr>`}).join('')||'<tr><td colspan="11">No keywords match.</td></tr>'}</tbody></table></div>
@@ -198,10 +209,12 @@ ${rows.length>25?`<button class="textlink rtmore" id="rtmore">${st.more?'Show to
   const s=e.target.closest('[data-rtsort]');if(s){const k=s.dataset.rtsort;if(st.sort===k)st.dir=-st.dir;else{st.sort=k;st.dir=k==='keyword'||k==='position'?1:-1}return drawTracker()}
   const m=e.target.closest('[data-rtmove]');if(m){st.move=m.dataset.rtmove;st.more=false;return drawTracker()}
   if(e.target.closest('#rtmore')){st.more=!st.more;drawTracker()}
+  if(e.target.closest('#rtclear')){for(const k in st.f)st.f[k]='';st.more=false;drawTracker()}
  });
  document.addEventListener('change',e=>{
   if(e.target.id==='rtcmp'){st.cmp=+e.target.value;tracker()}
   if(e.target.id==='rttag'){st.tag=e.target.value;st.more=false;drawTracker()}
+  if(e.target.dataset&&e.target.dataset.rtf){st.f[e.target.dataset.rtf]=e.target.value;st.more=false;drawTracker()}
  });
  document.addEventListener('input',e=>{
   if(e.target.id!=='rtq')return;

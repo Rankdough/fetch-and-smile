@@ -350,3 +350,5 @@ body.nofull{overflow:hidden}
 #healthtoggle{background:#fff;cursor:pointer}#healthtoggle:hover{background:#f1f5f3}#healthtoggle[aria-expanded=true] svg{transform:rotate(180deg)}
 .rtchart{border:1px solid var(--line);border-radius:11px;padding:13px 15px 8px;margin-bottom:14px}.rtchart svg{width:100%;height:auto;display:block}
 .rtcharthead{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:.84rem;margin-bottom:6px}.rtcharthead span{color:var(--muted);font-size:.78rem}.rtax{font-size:11px;fill:#6b7c79}
+.rtfilters{margin:4px 0 10px;gap:8px 12px}.rtfilters select{max-width:170px}.rtfilters .textlink{background:none;border:0;cursor:pointer}
+@media(max-width:760px){.tools{flex-wrap:wrap;min-width:0;max-width:100%}.livebar{flex-wrap:wrap;min-width:0}}
