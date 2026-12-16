@@ -2,7 +2,7 @@
 var Health=(function(){
  const NAMES={Blog:'Blog pages',City:'City pages',University:'University pages',Property:'Property pages',Area:'Area pages',Homepage:'Homepage',Country:'Country pages',Other:'Other pages',tr:'Turkish subfolder',ja:'Japanese subfolder'};
  const ORDER=['City','University','Property','Area','Homepage','Country','Other','tr','ja'];
- let rows=[],asked=0;
+ let rows=[],asked=0,open=false;
  const then=()=>state.cmp==='yoy'?'last year':'the previous period';
  const group=path=>inLang(path,'ja')?'ja':inLang(path,'tr')?'tr':Live.classify(path);
  const pc=(a,b)=>b?100*(a-b)/b:null;
@@ -50,10 +50,12 @@ var Health=(function(){
  }
  function draw(){
   const all=rows.all;
-  $('healthtable').innerHTML=`<div class="htable"><table><thead><tr><th scope="col">Page type</th><th scope="col">This period</th><th scope="col">${state.cmp==='yoy'?'Same days last year':'Previous period'}</th><th scope="col">Change in clicks</th><th scope="col">Share of all clicks</th></tr></thead><tbody>${rows.map(r=>`<tr class="${r.total?'htotal ':''}${r.head?'hhead':''}"><td class="${r.sub?'hsub':''}">${esc(r.name)}</td><td>${count(r.a)}</td><td>${count(r.b)}</td><td>${change(r.a,r.b)}${r.why?` <button class="whybtn" data-why="${esc(r.key)}" aria-label="Why did ${esc(r.name)} change?">Why?</button>`:'<span class="whygap"></span>'}</td><td>${all[0]?Math.round(100*r.a/all[0])+'%':'N/A'}</td></tr>`).join('')}</tbody></table></div>
-<div class="hread"><b>How to read it.</b> ${esc(story())}</div>`;
+  $('healthtable').innerHTML=`<div class="htable"><table><thead><tr><th scope="col">Page type</th><th scope="col">This period</th><th scope="col">${state.cmp==='yoy'?'Same days last year':'Previous period'}</th><th scope="col">Change in clicks</th><th scope="col">Share of all clicks</th></tr></thead><tbody>${rows.filter(r=>open||r.head).map(r=>`<tr class="${r.total?'htotal ':''}${r.head?'hhead':''}"><td class="${r.sub?'hsub':''}">${esc(r.name)}</td><td>${count(r.a)}</td><td>${count(r.b)}</td><td>${change(r.a,r.b)}${r.why?` <button class="whybtn" data-why="${esc(r.key)}" aria-label="Why did ${esc(r.name)} change?">Why?</button>`:'<span class="whygap"></span>'}</td><td>${all[0]?Math.round(100*r.a/all[0])+'%':'N/A'}</td></tr>`).join('')}</tbody></table></div>
+<div class="hfoot"><button class="topbtn" id="healthtoggle" aria-expanded="${open}">${open?'Hide detail':'Show every page type'}${icon('down')}</button>${open?'':`<span>${rows.length-rows.filter(r=>r.head).length} more rows: each page type, new groups, branded and non branded</span>`}</div>${open?`<div class="hread"><b>How to read it.</b> ${esc(story())}</div>`:''}`;
+  $('healthnote').hidden=!open;
   $('healthnote').textContent=`Clicks, ${period(now)} against ${period(old)}. Rows add up page by page, so All pages can differ a little from the Google clicks card. Turkish and Japanese pages sit in their own rows, not in the page type rows. Area pages are the ${AREAS.count} listed in the sitemap on ${AREAS.date}.`;
  }
+ document.addEventListener('click',e=>{if(e.target.closest('#healthtoggle')){open=!open;draw()}});
  function render(){
   if(!$('health'))return;
   const empty=t=>{rows=[];$('healthtable').innerHTML=`<p class="sub hempty">${t}</p>`;$('healthnote').textContent=''};
