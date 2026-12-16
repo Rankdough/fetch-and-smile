@@ -241,6 +241,40 @@ var Live=(function(){
    }finally{delete jobs[key]}
   })();
  }
+ const NOLANG=exc('^https://www\\.beststudenthalls\\.com/(ja|tr)(/|$)');
+ const BRAND='best ?student ?halls?|beststudenthall|\\bbsh\\b';
+ function groupFilters(g){
+  if(g==='all')return [];
+  if(g==='brand')return [{dimension:'query',operator:'includingRegex',expression:BRAND}];
+  if(g==='nonbrand')return [{dimension:'query',operator:'excludingRegex',expression:BRAND}];
+  if(LANG[g])return [LANG[g]];
+  if(TYPES[g])return [...TYPES[g],NOLANG];
+  return null;
+ }
+ const side={};
+ function once(key,fn){return side[key]||(side[key]=fn().catch(e=>{delete side[key];throw e}))}
+ // Branded click totals for both periods.
+ function brand(n,cmp){
+  if(!mcp||!end)return Promise.resolve(null);
+  const f=groupFilters('brand');
+  return once('brand'+n+cmp,async()=>{
+   const [a,b]=await Promise.all([span(n,'curr',end),span(n,cmp,end)].map(r=>q(r,{filters:f})));
+   return {curr:triple(a[0]),old:triple(b[0])};
+  }).catch(()=>null);
+ }
+ // Exact totals and top searches for one row of the page type table, both periods.
+ function why(n,cmp,g){
+  const f=groupFilters(g);
+  if(!mcp||!end||!f)return Promise.resolve(null);
+  return once('why'+n+cmp+g,async()=>{
+   const rs=[span(n,'curr',end),span(n,cmp,end)],x=f.length?{filters:f}:{};
+   const [ta,tb,qa,qb]=await pool([
+    ()=>q(rs[0],x),()=>q(rs[1],x),
+    ()=>q(rs[0],Object.assign({dimensions:['query'],rowLimit:500},x)),()=>q(rs[1],Object.assign({dimensions:['query'],rowLimit:500},x))],4);
+   const map=rows=>new Map(rows.filter(r=>r.keys&&typeof r.keys[0]==='string').map(r=>[r.keys[0],triple(r)]));
+   return {curr:triple(ta[0]),old:triple(tb[0]),qcurr:map(qa),qold:map(qb)};
+  }).catch(()=>null);
+ }
  async function latest(){
   const today=iso(new Date());
   const rows=await call({siteUrl:SITE,startDate:shift(today,-10),endDate:today,dimensions:['date'],dataState:'final',type:'web',rowLimit:20},true);
@@ -292,7 +326,7 @@ var Live=(function(){
   return true;
  }
  return {
-  data,status,has,load,classify,start,hasScope,loadScope,long,loadLong,
+  data,status,has,load,classify,brand,why,start,hasScope,loadScope,long,loadLong,
   get on(){return on},
   get ready(){return !!mcp},
   get wanted(){return wanted},
@@ -304,7 +338,7 @@ var Live=(function(){
    if(!mcp||Object.keys(jobs).length)return false;
    since=Date.now();end=null;on=false;wanted=true;
    set('loading','Refreshing Search Console data…');
-   for(const o of [data,raw,longRows,longParts])for(const k in o)delete o[k];
+   for(const o of [data,raw,longRows,longParts,side])for(const k in o)delete o[k];
    return true;
   }
  };

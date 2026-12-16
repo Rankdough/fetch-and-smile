@@ -88,7 +88,7 @@ function renderCards(){
   const ai=key==='ai',a=total(ai?aiNow:now,scope)[key],b=total(ai?aiOld:old,scope)[key],rank=false,change=delta(a,b);
   if(ai&&b==null)return `<button class="box kpi" data-kpi="${scope}" data-key="${key}" aria-pressed="${state.metric===key&&state.scope===scope}" aria-label="${title}, ${fmt(a,key)}. Show chart"><span class="iconlabel">${icon(ic)}${title}</span><span class="val"><strong>${fmt(a,key)}</strong>${spark(scope,key,state.metric===key&&state.scope===scope,true)}</span><span class="base">No earlier AI data${live?' · saved to 12 Dec':''}</span></button>`;
   const on=state.metric===key&&state.scope===scope;
-  return `<button class="box kpi" data-kpi="${scope}" data-key="${key}" aria-pressed="${on}" aria-label="${title}, ${fmt(a,key)}, ${change<0?'down':'up'} ${dec(Math.abs(change))} ${rank?'places':'per cent'} vs ${fmt(b,key)}. Show chart"><span class="iconlabel">${icon(ic)}${title}</span><span class="val"><strong>${fmt(a,key)}</strong>${spark(scope,key,on,change>=0)}</span><span class="base">${tag(change,rank?' places':'%')} vs ${fmt(b,key)}${ai&&live?' · saved to 12 Dec':''}</span>${share(scope,key)}</button>`;
+  return `<button class="box kpi" data-kpi="${scope}" data-key="${key}" aria-pressed="${on}" aria-label="${title}, ${fmt(a,key)}, ${change<0?'down':'up'} ${dec(Math.abs(change))} ${rank?'places':'per cent'} vs ${fmt(b,key)}. Show chart"><span class="iconlabel">${icon(ic)}${title}</span><span class="val"><strong>${fmt(a,key)}</strong>${spark(scope,key,on,change>=0)}</span><span class="base">${tag(change,rank?' places':'%')} <span title="${fmt(b,key)}">${state.cmp==='yoy'?'vs last year':'vs previous period'}</span>${ai&&live?' · saved to 12 Dec':''}</span>${share(scope,key)}</button>`;
  }).join('');
 }
 function trend(){
@@ -191,7 +191,7 @@ function renderChannels(){
  <div class="stack" aria-hidden="true">${vals.map((v,i)=>`<i style="flex:${v};background:${colours[i]}"></i>`).join('')}</div>
  ${['Organic search','Direct','Paid search','AI assistants','Other channels'].map((l,i)=>`<div class="gaitem"><i class="dot" style="background:${colours[i]}"></i>${i===3?`<button data-dialog="ai">${l}${icon('info')}</button>`:l}<b>${compact(vals[i])}</b><span>${dec(100*vals[i]/all)}%</span></div>`).join('')}`;
  $('aisub').textContent=(total(now).ai==null?'Google AI clicks in snapshot only':count(total(now).ai)+' Google AI clicks')+' · '+compact(a[3])+' AI assistant sessions';
- $('querysub').textContent='Compare positions for '+old.queries.length+' search terms';
+ $('querysub').textContent='Compare clicks for '+old.queries.length+' search terms';
 }
 
 
@@ -218,7 +218,7 @@ function groups(field,ref=old){
 function breakdown(field){
  const isType=field==='types',rows=groups(field).slice(0,5),max=rows[0][1][0];
  $(field).innerHTML=`<div class="flex"><h2>${isType?'By page type':'By country'}</h2><button class="textlink" data-dialog="${field}" aria-label="View all ${isType?'page types':'countries'}">View all</button></div><p class="sub">Google clicks · ${isType?'All page types':'All pages by searcher location'}</p>`+
- table([isType?'Page type':'Country','Clicks','Change','Avg. pos.'],rows.map(([name,a,b])=>`<tr><td><div class="rowlabel">${isType?icon(typeIcons[name]):flag(name)}${isType?`<button class="typelink" data-toptype="${esc(name)}" title="See the top ${esc(typeNames[name].toLowerCase())}">${esc(typeNames[name])}</button>`:esc(name)}<span class="mini"><i style="width:${100*a[0]/max}%"></i></span></div></td><td>${count(a[0])}</td><td class="${tone(a[0]-b[0])}" title="${count(b[0])} previously · ${diffpct(a[0],b[0])}">${signed(a[0]-b[0])}</td><td>${rankCell(a[2],b[2])}</td></tr>`));
+ table([isType?'Page type':'Country','Clicks','Change'],rows.map(([name,a,b])=>`<tr><td><div class="rowlabel">${isType?icon(typeIcons[name]):flag(name)}${isType?`<button class="typelink" data-toptype="${esc(name)}" title="See the top ${esc(typeNames[name].toLowerCase())}">${esc(typeNames[name])}</button>`:esc(name)}<span class="mini"><i style="width:${100*a[0]/max}%"></i></span></div></td><td>${count(a[0])}</td><td class="${tone(a[0]-b[0])}" title="${count(b[0])} previously · ${diffpct(a[0],b[0])}">${signed(a[0]-b[0])}</td></tr>`));
 }
 function link(path){
  const url=path.startsWith('/')?'https://www.beststudenthalls.com'+path:path;
@@ -232,8 +232,8 @@ function moves(){
  const a=old.movers.filter(r=>(state.type==='all'||(state.type==='noBlog'?r[1]!=='Blog':state.type==='blog'?r[1]==='Blog':picked(state.type)?((p=>(!p.types.length||p.types.includes(r[1]))&&(!p.langs.length||p.langs.some(l=>inLang(r[0],l))))(picked(state.type))):r[1]===state.type))&&(r[2][0]-r[3][0])*state.dir>0);
  const per=5,ix=state.page*per;
  $('periodText').textContent='Google clicks · '+reportPeriod;
- const rows=a.slice(ix,ix+per).map(([url,type,x,y])=>`<tr><td>${link(url)}</td><td class="muted">${esc(type)}</td>${tr(x[0],y[0])}<td class="${tone(x[0]-y[0])}">${diffpct(x[0],y[0])}</td><td>${rankCell(x[2],y[2])}</td></tr>`);
- $('movetable').innerHTML=!a.length?'<p class="sub">No pages match this filter. Choose another page type or direction.</p>':table(['Page','Type','Now','Before','Change','Change %','Avg. pos.'],rows,'movetable')+`<div class="pager"><span aria-live="polite">${ix+1} to ${Math.min(ix+per,a.length)} of ${a.length} shown</span><div><button data-page="-1" ${ix?'':'disabled'}>Previous</button><button data-page="1" ${ix+per<a.length?'':'disabled'}>Next</button></div></div>`;
+ const rows=a.slice(ix,ix+per).map(([url,type,x,y])=>`<tr><td>${link(url)}</td><td class="muted">${esc(type)}</td>${tr(x[0],y[0])}<td class="${tone(x[0]-y[0])}">${diffpct(x[0],y[0])}</td></tr>`);
+ $('movetable').innerHTML=!a.length?'<p class="sub">No pages match this filter. Choose another page type or direction.</p>':table(['Page','Type','Now','Before','Change','Change %'],rows,'movetable')+`<div class="pager"><span aria-live="polite">${ix+1} to ${Math.min(ix+per,a.length)} of ${a.length} shown</span><div><button data-page="-1" ${ix?'':'disabled'}>Previous</button><button data-page="1" ${ix+per<a.length?'':'disabled'}>Next</button></div></div>`;
 }
 function refresh(){
  if(Live.ready&&Live.wanted&&Live.status.state!=='error'&&!Live.has(state.n,state.cmp)){Live.load(state.n,state.cmp).then(()=>refresh());if(Live.on)return}
@@ -258,6 +258,7 @@ function refresh(){
  $('range').title=period(now);$('compare').title='Compared with '+period(old);
  renderCards();renderChannels();trend();breakdown('types');breakdown('countries');moves();
  if(window.Yoy)Yoy.render();
+ if(window.Health)Health.render();
  topPages();
 }
 const topState={type:'all',more:false};
@@ -269,8 +270,8 @@ function topPages(){
  $('topsub').textContent='By Google clicks · '+reportPeriod;
  $('toptabs').innerHTML=Object.entries(names).filter(([k])=>(src[k]||[]).length).map(([k,v])=>`<button data-top="${esc(k)}" aria-pressed="${k===topState.type}">${v}</button>`).join('');
  const list=src[topState.type]||[],shown=list.slice(0,topState.more?10:5);
- const rows=shown.map(([url,type,x,y],i)=>`<tr><td>${link(url)}</td>${tr(x[0],y[0])}<td class="${tone(x[0]-y[0])}">${diffpct(x[0],y[0])}</td><td>${count(x[1])}</td><td>${rankCell(x[2],y[2])}</td></tr>`);
- $('toptable').innerHTML=!list.length?'<p class="sub">No pages with clicks in this period.</p>':table(['Page','Clicks','Before','Change','Change %','Impressions','Avg. pos.'],rows,'movetable')+`<div class="pager"><span aria-live="polite">Top ${shown.length} of ${list.length}${old.top?'':' · saved data lists pages whose clicks changed'}</span><div>${list.length>5?`<button id="topmore">${topState.more?'Show top 5':'Show all '+list.length}</button>`:''}</div></div>`;
+ const rows=shown.map(([url,type,x,y],i)=>`<tr><td>${link(url)}</td>${tr(x[0],y[0])}<td class="${tone(x[0]-y[0])}">${diffpct(x[0],y[0])}</td><td>${count(x[1])}</td></tr>`);
+ $('toptable').innerHTML=!list.length?'<p class="sub">No pages with clicks in this period.</p>':table(['Page','Clicks','Before','Change','Change %','Impressions'],rows,'movetable')+`<div class="pager"><span aria-live="polite">Top ${shown.length} of ${list.length}${old.top?'':' · saved data lists pages whose clicks changed'}</span><div>${list.length>5?`<button id="topmore">${topState.more?'Show top 5':'Show all '+list.length}</button>`:''}</div></div>`;
 }
 document.addEventListener('click',e=>{
  const jump=e.target.closest('[data-toptype]');
@@ -303,8 +304,8 @@ function detail(name){
   body+=`<h3>Google Search Console</h3>
   <p>Finalised web search data for beststudenthalls.com through ${datestr(now.end)}. Each comparison uses the same dates last year or the same number of days immediately before the selected period.</p>
   <p>The blog includes URLs containing /blog/. We subtract its clicks from the site total. For these dates, ${count(total(now).clicks)} minus ${count(total(now,'blog').clicks)} gives ${count(total(now,'noBlog').clicks)} clicks outside the blog.</p>
-  <p>Search Console counts results differently when grouped by page. The page rows total ${count(sum(Object.values(now.types).map(r=>r[0])))} clicks. For impressions, click-through rate and position outside the blog we use the direct page filter. Properties and areas share a URL pattern, so they appear together.</p>
-  <h3>Rankings and locations</h3><p>Average position is weighted by impressions. A move from 10 to 7 is a gain of three places. The mix of queries can change this average. Keyword rankings compare the same terms in both periods.</p>
+  <p>Search Console counts results differently when grouped by page. The page rows total ${count(sum(Object.values(now.types).map(r=>r[0])))} clicks. For impressions, click-through rate outside the blog we use the direct page filter. Properties and areas share a URL pattern, so they appear together.</p>
+  <h3>Rankings and locations</h3><p>Keyword rankings come from Ahrefs Rank Tracker, on the Authority &amp; keywords tab.</p>
   <p>Country means where the search took place. Page filters returned incomplete country totals, so the country table covers the whole site. The chart filter also sets the page changes filter. The overview cards and other tables keep their own labels.</p>
   <h3>All traffic and AI</h3>
   <p>GA4 sessions come from the Channels view in the <a href="https://performance.rankdough.com/" target="_blank" rel="noopener noreferrer" style="text-decoration:underline">RankDough performance report</a>. It rounds large counts, so the totals, shares and changes are approximate. Check tracking and channel definitions before attributing changes in sessions to SEO.</p>
@@ -338,8 +339,8 @@ function detail(name){
   body+=`<button class="action" id="csv">${icon('file')}<span><b>Copy CSV</b><small>All report tables for these dates. Paste into Google Sheets or Excel.</small></span></button><p id="csvmsg" aria-live="polite"></p>`;
  }else{
   const term=name==='queries',types=name==='types';
-  title=term?'Keyword rankings':types?'Google clicks by page type':'Google clicks by country';
-  body+=term?`<p>${old.queries.length} high-impression terms found in both top 1,500 query lists, with at least ${state.n} impressions in each period. Sorted by current impressions. A lower position number is better.</p>`:types?'<p>Search Console counts clicks separately for each URL. Their sum can exceed the site total. Properties and areas share a URL pattern.</p>':'<p>All pages, grouped by searcher location. Includes countries with clicks or more than 25 impressions in either period.</p>';
+  title=term?'Search terms':types?'Google clicks by page type':'Google clicks by country';
+  body+=term?`<p>${old.queries.length} high-impression terms found in both top 1,500 query lists, with at least ${state.n} impressions in each period. Sorted by current impressions.</p>`:types?'<p>Search Console counts clicks separately for each URL. Their sum can exceed the site total. Properties and areas share a URL pattern.</p>':'<p>All pages, grouped by searcher location. Includes countries with clicks or more than 25 impressions in either period.</p>';
   if(!types)body+=`<input type="search" id="filter" aria-label="Search ${term?'keywords':'countries'}" placeholder="Search ${term?'keywords':'countries'}">`;
   body+=`<div id="results"></div>`;
  }
@@ -353,8 +354,8 @@ function detail(name){
    const q=($('filter')?.value||'').trim().toLowerCase();
    const data=entries.map(([key,x,y])=>[typeNames[key]||key,x[0],y[0],x[0]-y[0],x[1],x[2],y[2],y[2]&&x[2]?y[2]-x[2]:null]).filter(r=>r[0].toLowerCase().includes(q));
    data.sort((a,b)=>a[sort]==null?1:b[sort]==null?-1:order*(sort?a[sort]-b[sort]:a[0].localeCompare(b[0])));
-   const headers=[field,'Clicks','Before','Change','Impr.','Pos.','Was','Places'];
-   $('results').innerHTML=data.length?wrapTable(table(headers.map((v,i)=>`<button data-sort="${i}">${v}${sort===i?(order>0?' ↑':' ↓'):''}</button>`),data.map(([k,cl,bl,d,imp,pos,prev,change])=>`<tr><td>${esc(k)}</td>${tr(cl,bl)}<td>${count(imp)}</td><td>${dec(pos)}</td><td>${dec(prev)}</td><td class="${tone(change)}">${change==null?'N/A':Math.abs(change)<.05?'0.0':signed(change,v=>dec(v))}</td></tr>`))):'<p>No matches. Try a shorter search.</p>';
+   const headers=[field,'Clicks','Before','Change','Impr.'];
+   $('results').innerHTML=data.length?wrapTable(table(headers.map((v,i)=>`<button data-sort="${i}">${v}${sort===i?(order>0?' ↑':' ↓'):''}</button>`),data.map(([k,cl,bl,d,imp,pos,prev,change])=>`<tr><td>${esc(k)}</td>${tr(cl,bl)}<td>${count(imp)}</td></tr>`))):'<p>No matches. Try a shorter search.</p>';
    $('results').querySelectorAll('[data-sort]').forEach(btn=>{const ix=+btn.dataset.sort;btn.parentNode.setAttribute('aria-sort',sort===ix?(order>0?'ascending':'descending'):'none');btn.onclick=()=>{order=ix===sort?-order:ix===0||ix===5?1:-1;sort=ix;showRows();document.querySelector('[data-sort="'+ix+'"]').focus({preventScroll:true})}});
   }
   showRows();if($('filter'))$('filter').oninput=showRows;
@@ -366,24 +367,24 @@ function copyCSV(){
  const r=[['Best Student Halls',period(now),period(old)],['Data to '+datestr(now.end)+(live?' (GA4 saved to 12 Dec 2026)':''),'GA4 channel counts are rounded.','Blank means unavailable.'],[],['Google Search Console','Current','Comparison','Change']];
  for(let s in labels){
   const x=total(now,s),y=total(old,s);
-  for(const k of ['clicks','impressions','ctr','position','ai','aiImpressions'])r.push([labels[s]+' / '+({ai:'Google AI clicks',ctr:'CTR (%)',position:'Avg. position (positive change = places gained)',aiImpressions:'AI impressions'}[k]||k),x[k],y[k],y[k]==null?null:k==='position'?y[k]-x[k]:x[k]-y[k]]);
+  for(const k of ['clicks','impressions','ctr','ai','aiImpressions'])r.push([labels[s]+' / '+({ai:'Google AI clicks',ctr:'CTR (%)',position:'Avg. position (positive change = places gained)',aiImpressions:'AI impressions'}[k]||k),x[k],y[k],y[k]==null?null:k==='position'?y[k]-x[k]:x[k]-y[k]]);
  }
  r.push([],['GA4 sessions (approx.)','Current','Comparison'],['All traffic',sum(gaData.curr),sum(gaData[state.cmp])]);channels.forEach((v,i)=>r.push([v,gaData.curr[i],gaData[state.cmp][i]]));
  for(const field of ['types','countries','aiTypes','aiCountries']){
   const ai=field.startsWith('ai');
-  r.push([],[field,'Clicks','Before','Change','Impressions','Before','Avg. position','Before']);
+  r.push([],[field,'Clicks','Before','Change','Impressions','Before']);
   for(const [k,x,y] of groups(field,ai?prior:old)){
-   const z=ai&&state.cmp==='yoy'?[null,null,null]:y;r.push([k,x[0],z[0],z[0]==null?null:x[0]-z[0],x[1],z[1],x[2],z[2]]);
+   const z=ai&&state.cmp==='yoy'?[null,null,null]:y;r.push([k,x[0],z[0],z[0]==null?null:x[0]-z[0],x[1],z[1]]);
   }
  }
  for(const field of ['movers','queries','aiMovers']){
   if(!old[field])continue;
-  r.push([],[field,'Type','Clicks','Previous clicks','Change','Impressions','Previous impressions','Position','Previous position']);
-  old[field].forEach(([k,t,a,b])=>r.push([k.startsWith('/')?'https://www.beststudenthalls.com'+k:k,t,a[0],b[0],a[0]-b[0],a[1],b[1],a[2],b[2]]));
+  r.push([],[field,'Type','Clicks','Previous clicks','Change','Impressions','Previous impressions']);
+  old[field].forEach(([k,t,a,b])=>r.push([k.startsWith('/')?'https://www.beststudenthalls.com'+k:k,t,a[0],b[0],a[0]-b[0],a[1],b[1]]));
  }
  for(const s in labels){
-  r.push([],[labels[s],'Date','Clicks','Impressions','CTR (%)','Average position','Google AI clicks']);
-  for(const set of [now,old])for(const v of daily(set,s))r.push([set===now?'Current':'Comparison',v.date,v.clicks,v.impressions,v.ctr,v.position,v.ai]);
+  r.push([],[labels[s],'Date','Clicks','Impressions','CTR (%)','Google AI clicks']);
+  for(const set of [now,old])for(const v of daily(set,s))r.push([set===now?'Current':'Comparison',v.date,v.clicks,v.impressions,v.ctr,v.ai]);
  }
  const cell=v=>{if(typeof v==='number')return +v.toFixed(5);let q=String(v??'');if(/^\s*[=+@-]/.test(q))q="'"+q;return '"'+q.replace(/"/g,'""')+'"'};
  const text=r.map(row=>row.map(cell).join(',')).join('\r\n'),msg=$('csvmsg');
@@ -446,7 +447,7 @@ $('liveaction').onclick=()=>{
 $('liverefresh').onclick=()=>{if(Live.reload())refresh()};
 refresh();showStatus();
 Live.start().then(()=>refresh());
-addEventListener('DOMContentLoaded',()=>window.Yoy&&Yoy.render());
+addEventListener('DOMContentLoaded',()=>{window.Yoy&&Yoy.render();window.Health&&Health.render()});
 new ResizeObserver(drawGraph).observe($('graph'));
 window.addEventListener('beforeprint',drawGraph);
 window.addEventListener('afterprint',drawGraph);

@@ -7,7 +7,7 @@
 <meta name="robots" content="noindex,nofollow">
 <link rel="stylesheet" href="style.css">
 <script defer src="data.js"></script><script defer src="areas.js"></script><script defer src="live.js"></script><script defer src="app.js"></script>
-<script defer src="yoy.js"></script><script defer src="authority.js"></script>
+<script defer src="yoy.js"></script><script defer src="authority.js"></script><script defer src="health.js"></script>
 </head>
 <body>
 <header><div class="wrap bar">
@@ -25,7 +25,7 @@
 <div class="cards" id="cards" aria-label="Choose a Google Search metric"></div>
 <div class="overview">
 <section class="trend box">
-<div class="flex linehead"><label class="select clean"><select id="metric" aria-label="Chart metric"><option value="clicks">Google clicks</option><option value="position">Avg. position</option><option value="impressions">Impressions</option><option value="ctr">Click-through rate</option><option value="ai">Google AI clicks</option><option value="aiImpressions">AI impressions</option></select><i data-icon="down"></i></label>
+<div class="flex linehead"><label class="select clean"><select id="metric" aria-label="Chart metric"><option value="clicks">Google clicks</option><option value="impressions">Impressions</option><option value="ctr">Click-through rate</option><option value="ai">Google AI clicks</option><option value="aiImpressions">AI impressions</option></select><i data-icon="down"></i></label>
 <div id="selectors" class="segments" role="group" aria-label="Pages shown on chart and in page changes"><button data-scope="all">All pages</button><button data-scope="noBlog">Without blog</button><button data-scope="blog">Blog only</button></div></div>
 <div class="chartctl"><div id="spans" class="chips" role="group" aria-label="Chart date range"></div><div id="morescopes" class="chips" role="group" aria-label="Page types and languages shown on chart"></div></div>
 <div class="legend" id="legend"></div>
@@ -35,6 +35,11 @@
 <section class="box traffic"><div class="flex"><h2>All traffic</h2><button class="textlink" data-dialog="channels">All channels</button></div>
 <div id="channels"></div></section>
 </div>
+<section class="box health" id="health">
+<div class="flex"><h2>Page types, up or down</h2><span class="sub" id="healthsub"></span></div>
+<div id="healthtable"></div>
+<p class="sub" id="healthnote"></p>
+</section>
 <section class="box yoy" id="yoy">
 <div class="flex"><h2 id="yoytitle">Clicks against last year, blog vs rest of the site</h2><div class="segments" role="group" aria-label="Group clicks by"><button data-yoy="monthly">Monthly</button><button data-yoy="weekly">Weekly</button><button data-yoy="daily">Daily</button></div></div>
 <p class="sub" id="yoysub">Each point is clicks against the same weekdays a year earlier, 364 days back, so a Monday is compared with a Monday. Single days jump around, so read the direction, not one point. Below the dark line means fewer clicks than last year.</p>
@@ -58,7 +63,7 @@
 <div class="flex movefilter"><div class="scopeinfo" id="periodText"></div><label class="select small"><select id="pageType" aria-label="Filter pages by type"></select><i data-icon="down"></i></label></div>
 <div id="movetable"></div>
 </section>
-<div class="lower"><button class="box more" data-dialog="queries"><i data-icon="rank"></i><div><h2>Keyword rankings</h2><span id="querysub"></span></div><i data-icon="right"></i></button><button class="box more" data-dialog="ai"><i data-icon="spark"></i><div><h2>AI traffic</h2><span id="aisub"></span></div><i data-icon="right"></i></button></div>
+<div class="lower"><button class="box more" data-dialog="queries"><i data-icon="rank"></i><div><h2>Search terms</h2><span id="querysub"></span></div><i data-icon="right"></i></button><button class="box more" data-dialog="ai"><i data-icon="spark"></i><div><h2>AI traffic</h2><span id="aisub"></span></div><i data-icon="right"></i></button></div>
 </div>
 <div id="viewAuthority" role="tabpanel" hidden></div>
 <footer><span>Best Student Halls &nbsp; / &nbsp; <span id="dataTo">Data to 12 Dec 2026</span></span><strong>RankDough</strong></footer>
