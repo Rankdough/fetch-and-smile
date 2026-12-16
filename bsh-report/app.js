@@ -186,10 +186,10 @@ const ga={
 function renderChannels(){
  gaData=ga[state.n];
  const a=gaData.curr,b=gaData[state.cmp],all=sum(a),then=sum(b);
- const vals=[...a.slice(0,4),sum(a.slice(4))],colours=['#108369','#7093d2','#e1aa54','#9876ce','#bbcacd'];
- $('channels').innerHTML=`<div class="gaheadline"><strong class="big">≈${compact(all)}</strong>${tag(delta(all,then),'%',0)}</div><span class="meta">GA4 sessions vs ≈${compact(then)}${live?' · saved to 12 Dec':''} ${state.cmp==='yoy'?'<button class="verify" data-dialog="tracking" aria-label="Check tracking" title="Check tracking">'+icon('info')+'Check tracking</button>':''}</span>
+ const vals=[...a.slice(0,4),sum(a.slice(4))],was=[...b.slice(0,4),sum(b.slice(4))],colours=['#108369','#7093d2','#e1aa54','#9876ce','#bbcacd'];
+ $('channels').innerHTML=`<div class="gaheadline"><strong class="big">≈${compact(all)}</strong>${tag(delta(all,then),'%',0)}</div><span class="meta">GA4 sessions ${state.cmp==='yoy'?'vs last year':'vs previous period'}, ≈${compact(then)}${live?' · saved to 12 Dec':''} ${state.cmp==='yoy'?'<button class="verify" data-dialog="tracking" aria-label="Check tracking" title="Check tracking">'+icon('info')+'Check tracking</button>':''}</span>
  <div class="stack" aria-hidden="true">${vals.map((v,i)=>`<i style="flex:${v};background:${colours[i]}"></i>`).join('')}</div>
- ${['Organic search','Direct','Paid search','AI assistants','Other channels'].map((l,i)=>`<div class="gaitem"><i class="dot" style="background:${colours[i]}"></i>${i===3?`<button data-dialog="ai">${l}${icon('info')}</button>`:l}<b>${compact(vals[i])}</b><span>${dec(100*vals[i]/all)}%</span></div>`).join('')}`;
+ ${['Organic search','Direct','Paid search','AI assistants','Other channels'].map((l,i)=>`<div class="gaitem"><i class="dot" style="background:${colours[i]}"></i>${i===3?`<button data-dialog="ai">${l}${icon('info')}</button>`:l}<b>${compact(vals[i])}</b><em class="${was[i]?tone(vals[i]-was[i]):'muted'}" title="${was[i]?'≈'+compact(was[i])+(state.cmp==='yoy'?' last year':' in the previous period'):'Not reported in the comparison period'}">${was[i]?signed(delta(vals[i],was[i]),v=>count(v)+'%'):vals[i]?'New':'0%'}</em><span>${dec(100*vals[i]/all)}%</span></div>`).join('')}`;
  $('aisub').textContent=(total(now).ai==null?'Google AI clicks in snapshot only':count(total(now).ai)+' Google AI clicks')+' · '+compact(a[3])+' AI assistant sessions';
  $('querysub').textContent='Compare clicks for '+old.queries.length+' search terms';
 }

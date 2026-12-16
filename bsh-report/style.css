@@ -347,3 +347,4 @@ body.nofull{overflow:hidden}
 .rtmore{margin-top:10px;background:none;border:0;cursor:pointer}
 @media(max-width:960px){.rttiles{grid-template-columns:1fr 1fr}.rtmeta{margin-left:0;width:100%}}
 @media(max-width:560px){.rttiles{grid-template-columns:1fr}.aubar{grid-template-columns:78px 1fr 44px}.aubar small{display:none}}
+.gaitem em{font-style:normal;font-weight:700;font-size:.8rem;min-width:58px;text-align:right;white-space:nowrap}.gaitem em.up{color:var(--up)}.gaitem em.loss{color:var(--loss)}.gaitem em.muted{color:var(--muted);font-weight:600}
