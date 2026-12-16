@@ -78,11 +78,16 @@ function renderCards(){
  const shift=s=>total(now,s).clicks-total(old,s).clicks;
  const verb=x=>x<0?'lost':x>0?'gained':'held steady at';
  $('story').innerHTML=`The blog ${verb(shift('blog'))} <b>${count(Math.abs(shift('blog')))}</b> Google clicks. The rest of the site ${verb(shift('noBlog'))} <b>${count(Math.abs(shift('noBlog')))}</b>.`;
+ const share=(scope,key)=>{
+  if(key!=='clicks'||scope==='all')return '';
+  const x=100*total(now,scope).clicks/total(now).clicks,y=100*total(old,scope).clicks/total(old).clicks;
+  return `<span class="share"><b>${dec(x)}%</b> of all Google clicks${isFinite(y)?`, was ${dec(y)}%`:''}</span>`;
+ };
  $('cards').innerHTML=[['all','clicks','Google clicks','clicks'],['noBlog','clicks','Without blog','noBlog'],['blog','clicks','Blog only','blog'],['all','ai','Google AI clicks','spark']].map(([scope,key,title,ic])=>{
   const ai=key==='ai',a=total(ai?aiNow:now,scope)[key],b=total(ai?aiOld:old,scope)[key],rank=false,change=delta(a,b);
   if(ai&&b==null)return `<button class="box kpi" data-kpi="${scope}" data-key="${key}" aria-pressed="${state.metric===key&&state.scope===scope}" aria-label="${title}, ${fmt(a,key)}. Show chart"><span class="iconlabel">${icon(ic)}${title}</span><span class="val"><strong>${fmt(a,key)}</strong>${spark(scope,key,state.metric===key&&state.scope===scope,true)}</span><span class="base">No earlier AI data${live?' · saved to 12 Dec':''}</span></button>`;
   const on=state.metric===key&&state.scope===scope;
-  return `<button class="box kpi" data-kpi="${scope}" data-key="${key}" aria-pressed="${on}" aria-label="${title}, ${fmt(a,key)}, ${change<0?'down':'up'} ${dec(Math.abs(change))} ${rank?'places':'per cent'} vs ${fmt(b,key)}. Show chart"><span class="iconlabel">${icon(ic)}${title}</span><span class="val"><strong>${fmt(a,key)}</strong>${spark(scope,key,on,change>=0)}</span><span class="base">${tag(change,rank?' places':'%')} vs ${fmt(b,key)}${ai&&live?' · saved to 12 Dec':''}</span></button>`;
+  return `<button class="box kpi" data-kpi="${scope}" data-key="${key}" aria-pressed="${on}" aria-label="${title}, ${fmt(a,key)}, ${change<0?'down':'up'} ${dec(Math.abs(change))} ${rank?'places':'per cent'} vs ${fmt(b,key)}. Show chart"><span class="iconlabel">${icon(ic)}${title}</span><span class="val"><strong>${fmt(a,key)}</strong>${spark(scope,key,on,change>=0)}</span><span class="base">${tag(change,rank?' places':'%')} vs ${fmt(b,key)}${ai&&live?' · saved to 12 Dec':''}</span>${share(scope,key)}</button>`;
  }).join('');
 }
 function trend(){

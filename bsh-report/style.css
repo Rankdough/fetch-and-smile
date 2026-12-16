@@ -256,3 +256,8 @@ body.nofull{overflow:hidden}
 .yoytable th{position:sticky;top:0;background:#fff;color:var(--muted);font-weight:600}
 @media(max-width:560px){#yoygraph{height:260px}}
 @media print{#yoynumbers{display:none}}
+
+.kpi .share{display:block;margin-top:7px;font-size:.8rem;color:var(--muted)}
+.kpi .share b{color:var(--ink);font-weight:700}
+.kpi[aria-pressed=true] .share{color:#cfe5de}.kpi[aria-pressed=true] .share b{color:#fff}
+.cards{align-items:stretch}
