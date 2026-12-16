@@ -5,7 +5,7 @@ const paths={
  info:'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0M12 11v6M12 7h.01',
  download:'M4 16v4h16v-4M12 3v12M7 10l5 5 5-5',down:'m6 9 6 6 6-6',right:'m9 6 6 6-6 6',
  cal:'M5 5h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 2-2M7 3v4M17 3v4M3 10h18',
- compare:'M3 8h17l-4-4M21 16H4l4 4',close:'M5 5l14 14M19 5 5 19',
+ compare:'M3 8h17l-4-4M21 16H4l4 4',close:'M5 5l14 14M19 5 5 19',expand:'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5',
  clicks:'m8 8 13 5-5 2 5 5-1 1-5-5-2 5zM8 2v2M2 8h2M3 3l2 2M4 13l1-1M12 5l2-2',
  noBlog:'M3 7l9-4 9 4-9 4zM3 12l9 4 9-4M3 17l9 4 9-4',
  blog:'M5 3h10l4 4v14H5zM14 3v5h5M9 12h6M9 16h6',
@@ -45,7 +45,7 @@ const pickName=s=>{const p=picked(s);return p?[p.types.map(k=>pickTypes[k]).join
 const inLang=(path,l)=>path==='/'+l||path.startsWith('/'+l+'/')||path.startsWith('/'+l+'?');
 const spans=[['period','Selected period'],['3','3 months'],['6','6 months'],['16','16 months']];
 const state={span:'16',n:28,cmp:'yoy',scope:'all',metric:'clicks',dir:1,type:'all',page:0};
-let now,old,prior,graphData,gaData,reportPeriod,live=false;
+let now,old,prior,aiNow,aiOld,graphData,gaData,reportPeriod,live=false;
 function daily(r,scope){
  const d=r.days,ai=d[{all:'aiAll',blog:'aiBlog',noBlog:'aiNoBlog'}[scope]]||[];
  return d[scope].map(([date,c,i,p],ix)=>{
@@ -69,7 +69,7 @@ function curve(a){
  return s;
 }
 function spark(scope,key,active,good){
- const v=daily(now,scope).map(d=>d[key]*(key==='position'?-1:1)),high=Math.max(...v),low=Math.min(...v);
+ const v=daily(key==='ai'?aiNow:now,scope).map(d=>d[key]*(key==='position'?-1:1)),high=Math.max(...v),low=Math.min(...v);
  const line=curve(v.map((y,i)=>[100*i/(v.length-1),32-27*(y-low)/(high-low||1)]));
  const colour=active?'#90ebcd':good?'#109771':'#d56b60',id='spark'+scope+key;
  return `<svg aria-hidden="true" viewBox="0 0 100 40" preserveAspectRatio="none"><defs><linearGradient id="${id}" x2="0" y2="100%"><stop stop-color="${colour}" stop-opacity=".23"/><stop offset="1" stop-color="${colour}" stop-opacity=".01"/></linearGradient></defs><path d="${line}L100 40H0Z" fill="url(#${id})"/><path d="${line}" fill="none" stroke="${colour}" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>`;
@@ -78,25 +78,29 @@ function renderCards(){
  const shift=s=>total(now,s).clicks-total(old,s).clicks;
  const verb=x=>x<0?'lost':x>0?'gained':'held steady at';
  $('story').innerHTML=`The blog ${verb(shift('blog'))} <b>${count(Math.abs(shift('blog')))}</b> Google clicks. The rest of the site ${verb(shift('noBlog'))} <b>${count(Math.abs(shift('noBlog')))}</b>.`;
- $('cards').innerHTML=[['all','clicks','Google clicks','clicks'],['noBlog','clicks','Without blog','noBlog'],['blog','clicks','Blog only','blog'],['all','position','Avg. position','rank']].map(([scope,key,title,ic])=>{
-  const a=total(now,scope)[key],b=total(old,scope)[key],rank=key==='position',change=rank?b-a:delta(a,b);
+ $('cards').innerHTML=[['all','clicks','Google clicks','clicks'],['noBlog','clicks','Without blog','noBlog'],['blog','clicks','Blog only','blog'],['all','ai','Google AI clicks','spark']].map(([scope,key,title,ic])=>{
+  const ai=key==='ai',a=total(ai?aiNow:now,scope)[key],b=total(ai?aiOld:old,scope)[key],rank=false,change=delta(a,b);
+  if(ai&&b==null)return `<button class="box kpi" data-kpi="${scope}" data-key="${key}" aria-pressed="${state.metric===key&&state.scope===scope}" aria-label="${title}, ${fmt(a,key)}. Show chart"><span class="iconlabel">${icon(ic)}${title}</span><span class="val"><strong>${fmt(a,key)}</strong>${spark(scope,key,state.metric===key&&state.scope===scope,true)}</span><span class="base">No earlier AI data${live?' · saved to 12 Dec':''}</span></button>`;
   const on=state.metric===key&&state.scope===scope;
-  return `<button class="box kpi" data-kpi="${scope}" data-key="${key}" aria-pressed="${on}" aria-label="${title}, ${fmt(a,key)}, ${change<0?'down':'up'} ${dec(Math.abs(change))} ${rank?'places':'per cent'} vs ${fmt(b,key)}. Show chart"><span class="iconlabel">${icon(ic)}${title}</span><span class="val"><strong>${fmt(a,key)}</strong>${spark(scope,key,on,change>=0)}</span><span class="base">${tag(change,rank?' places':'%')} vs ${fmt(b,key)}</span></button>`;
+  return `<button class="box kpi" data-kpi="${scope}" data-key="${key}" aria-pressed="${on}" aria-label="${title}, ${fmt(a,key)}, ${change<0?'down':'up'} ${dec(Math.abs(change))} ${rank?'places':'per cent'} vs ${fmt(b,key)}. Show chart"><span class="iconlabel">${icon(ic)}${title}</span><span class="val"><strong>${fmt(a,key)}</strong>${spark(scope,key,on,change>=0)}</span><span class="base">${tag(change,rank?' places':'%')} vs ${fmt(b,key)}${ai&&live?' · saved to 12 Dec':''}</span></button>`;
  }).join('');
 }
 function trend(){
- const key=state.metric,s=state.scope;
+ const key=state.metric,isAI=key.startsWith('ai');
+ if(isAI&&picked(state.scope))state.scope=state.type='all';
+ const s=state.scope;
  $('metric').value=key;
  $('metric').style.width=({clicks:153,impressions:155,position:154,ctr:193,ai:180,aiImpressions:184}[key])+'px';
  document.querySelectorAll('[data-scope]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.scope===s)));
  const sel=picked(s)||{types:[],langs:[]};
  document.querySelectorAll('[data-pick]').forEach(b=>b.setAttribute('aria-checked',String(sel.types.includes(b.dataset.pick)||sel.langs.includes(b.dataset.pick))));
  if($('ddlabel')){$('ddlabel').textContent=picked(s)?pickName(s):'All page types and languages';$('ddbtn').classList.toggle('on',!!picked(s))}
- const curr=daily(now,s),comp=daily(old,s),a=total(now,s),b=total(old,s),unavailable=b[key]===null;
- $('legend').innerHTML=`<span>${period(now)}</span>`+(unavailable?'No AI data for this comparison':`<span>${period(old)}</span>`)+(key==='position'?'<small>Closer to 1 is better</small>':'');
+ const N=isAI?aiNow:now,O=isAI?aiOld:old,curr=daily(N,s),comp=daily(O,s),a=total(N,s),b=total(O,s),unavailable=b[key]===null;
+ const aiA=picked(s)?a:total(aiNow,s),aiB=picked(s)?b:total(aiOld,s);
+ $('legend').innerHTML=`<span>${period(N)}</span>`+(unavailable?'No AI data for this comparison':`<span>${period(O)}</span>`)+(key==='position'?'<small>Closer to 1 is better</small>':'')+(isAI&&live?'<small>Saved Search Console data to 12 Dec 2026</small>':'');
  graphData={key,curr,comp:unavailable?[]:comp};
- document.querySelectorAll('[data-span]').forEach(b=>{b.disabled=!live&&b.dataset.span!=='period';b.title=b.disabled?'Live data only':'';b.setAttribute('aria-pressed',String(b.dataset.span===(live?state.span:'period')))});
- if(live&&state.span!=='period'&&!key.startsWith('ai')){
+ document.querySelectorAll('[data-span]').forEach(b=>{b.disabled=(!live||isAI)&&b.dataset.span!=='period';b.title=!b.disabled?'':isAI?'AI data covers the selected period only':'Live data only';b.setAttribute('aria-pressed',String(b.dataset.span===(live&&!isAI?state.span:'period')))});
+ if(live&&state.span!=='period'&&!isAI){
   const rows=Live.long(state.span,s);
   if(rows){
    const days=rows.filter(r=>r[2]).map(([date,c,i,p])=>({date,clicks:c,impressions:i,position:p,ctr:100*c/i}));
@@ -107,10 +111,12 @@ function trend(){
   }else Live.loadLong(state.span,s).then(ok=>{if(ok&&state.scope===s)trend()});
  }
  const keys=key==='clicks'?['impressions','ctr','ai']:key==='position'?['clicks','impressions','position']:key==='impressions'?['clicks','impressions','ctr']:key==='ctr'?['clicks','impressions','ctr']:['clicks','ai','aiImpressions'];
+ const A0=a,B0=b;
  $('extra').innerHTML=keys.map(k=>{
   const name={clicks:'Clicks',impressions:'Impressions',ctr:'Avg. CTR',ai:'Google AI clicks',position:'Avg. position',aiImpressions:'AI impressions'}[k];
+  const [a,b]=k.startsWith('ai')?[aiA,aiB]:[A0,B0];
   const d=k==='position'?b[k]-a[k]:k==='ctr'?a[k]-b[k]:delta(a[k],b[k]);
-  const diff=a.ai==null&&k.startsWith('ai')?'Snapshot only':d==null?dec(100*a.ai/a.clicks)+'% of clicks':signed(d,x=>dec(x,k==='ctr'?2:1))+(k==='position'?' places':k==='ctr'?' pp':'%');
+  const diff=a.ai==null&&k.startsWith('ai')?'Not available':d==null?dec(100*a.ai/a.clicks)+'% of clicks':signed(d,x=>dec(x,k==='ctr'?2:1))+(k==='position'?' places':k==='ctr'?' pp':'%');
   const metric=k;
   const tip=(s==='noBlog'&&k==='ctr')?'CTR uses '+count(daily(now,s).reduce((s,v)=>s+v.filtered,0))+' clicks from the direct page filter. See Data sources.':(name+' · '+fmt(a[k],k)+' vs '+fmt(b[k],k));
   return `<button data-sub="${metric}" aria-pressed="${key===metric}" title="${tip}"><span>${k==='ai'?icon('spark'):''}${name}</span><b>${k.toLowerCase().includes('impressions')?compact(a[k]):fmt(a[k],k)}</b>${d==null&&k==='aiImpressions'?'':`<small class="${tone(d)}">${diff}</small>`}</button>`;
@@ -230,7 +236,8 @@ function refresh(){
   $('morescopes').innerHTML=`<span>Show</span><div class="dd"><button id="ddbtn" aria-haspopup="true" aria-expanded="false"><span id="ddlabel"></span>${svg('down')}</button><div id="ddmenu" role="menu" hidden><small>Page type</small>${Object.entries(pickTypes).map(item).join('')}<small>Language</small>${Object.entries(langs).map(item).join('')}<button id="ddclear" class="ddclear">Clear selection</button></div></div>`;
  }
  $('ddbtn').disabled=!live;$('ddbtn').title=live?'':'Live data only';if(!live)closeMenu();
- const noAI=total(now).ai==null;
+ aiNow=live?DATA[state.n].curr:now;aiOld=live?DATA[state.n][state.cmp]:old;
+ const noAI=total(aiNow).ai==null;
  document.querySelectorAll('#metric option[value^="ai"]').forEach(o=>o.disabled=noAI);
  if(noAI&&state.metric.startsWith('ai'))state.metric='clicks';
  $('dataTo').textContent='Data to '+datestr(now.end);reportPeriod=period(now)+' vs '+period(old);
@@ -371,7 +378,20 @@ document.addEventListener('click',e=>{
  if(e.target.closest('#ddclear')){closeMenu();if(picked(state.scope))showView('all',state.metric);return}
  if(!e.target.closest('#ddmenu'))closeMenu();
 });
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('ddmenu')&&!$('ddmenu').hidden){closeMenu();$('ddbtn').focus()}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('ddmenu')&&!$('ddmenu').hidden){closeMenu();$('ddbtn').focus()}else if(e.key==='Escape'&&isFull())setFull(false)});
+const trendBox=document.querySelector('.trend'),isFull=()=>trendBox.classList.contains('full');
+function setFull(on){
+ trendBox.classList.toggle('full',on);document.body.classList.toggle('nofull',on);
+ $('fullbtn').innerHTML=svg(on?'close':'expand')+'<span>'+(on?'Close':'Full screen')+'</span>';
+ $('fullbtn').setAttribute('aria-label',on?'Close full screen chart':'Show chart full screen');
+ drawGraph();if(on)$('fullbtn').focus();
+}
+$('selectors').insertAdjacentHTML('afterend','<button id="fullbtn" class="fullbtn"></button>');
+$('fullbtn').onclick=()=>setFull(!isFull());
+let downAt=null;
+$('graph').addEventListener('pointerdown',e=>{downAt=[e.clientX,e.clientY]});
+$('graph').addEventListener('pointerup',e=>{if(downAt&&!isFull()&&Math.hypot(e.clientX-downAt[0],e.clientY-downAt[1])<6)setFull(true);downAt=null});
+setFull(false);
 function showStatus(){
  const s=Live.status,bar=$('live');
  bar.dataset.state=s.state;$('livetext').textContent=s.text;

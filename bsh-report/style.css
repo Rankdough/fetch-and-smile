@@ -227,3 +227,13 @@ body:has(dialog[open]){overflow:hidden}
 #ddmenu [aria-checked=true] .tick::after{content:"";position:absolute;left:4.5px;top:1.5px;width:4px;height:8px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg)}
 #ddmenu .ddclear{margin-top:4px;border-top:1px solid #edf1f0;border-radius:0 0 7px 7px;color:#13765e;font-weight:700}
 @media(max-width:560px){#ddmenu{left:auto;right:0}}
+
+.fullbtn{display:inline-flex;align-items:center;gap:6px;margin-left:10px;padding:7px 11px;border:1px solid var(--line,#dfe5e2);border-radius:999px;background:#fff;color:inherit;font:inherit;font-size:.82rem;cursor:pointer;white-space:nowrap}
+.fullbtn:hover{background:#f1f5f3}
+.fullbtn svg{width:15px;height:15px}
+.trend:not(.full) #graph{cursor:zoom-in}
+.trend.full{position:fixed;inset:0;z-index:60;margin:0;border-radius:0;border:0;padding:22px 28px 0;overflow:auto;background:#fff}
+.trend.full #graph{min-height:300px}
+.trend.full .fullbtn{background:#144d40;border-color:#144d40;color:#fff}
+body.nofull{overflow:hidden}
+@media(max-width:560px){.fullbtn span{display:none}.fullbtn{margin-left:6px;padding:7px}}
