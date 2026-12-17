@@ -393,3 +393,5 @@ h1{font-weight:600;letter-spacing:-.03em}
 @font-face{font-family:Newsreader;src:url(Newsreader500.woff2) format('woff2');font-weight:500;font-display:swap}
 h1,#viewAuthority h1,.autitle{font-family:Newsreader,Georgia,serif;font-weight:500;letter-spacing:-.02em;font-size:clamp(2.1rem,2.9vw,2.6rem);line-height:1.12}
 .val strong{font-size:2.15rem}
+
+.g4chips{margin:12px 0 8px}.g4read{font-size:.86rem;color:var(--muted);min-height:1.4em}.g4read b{color:var(--ink);font-size:1.05rem}.g4chart{margin:6px 0 4px;touch-action:pan-y}.g4chart svg{display:block;max-width:100%}.g4chart text{font-size:11px;fill:#6a7b7a}.g4note{font-size:.8rem;color:var(--muted)}

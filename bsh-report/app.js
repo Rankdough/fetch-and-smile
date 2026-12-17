@@ -326,12 +326,14 @@ function detail(name){
  }else if(name==='ai'){
   title='AI traffic';
   if(ai==null){
-   body+=`<h3>Google AI Overviews and AI Mode</h3><p>Google AI clicks don't come through the Search Console connector. Switch to the saved snapshot to see them.</p>
+   body+=`<h3>Google AI Overviews and AI Mode</h3><p>Google AI clicks don't come through the live Search Console connector. The Google AI clicks card and chart use saved data to 12 Dec 2026.</p>
   <h3>AI assistant referrals</h3><div class="big">${compact(gaData.curr[3])} sessions ${comp?tag(gaData.aiChange):''}</div><p>GA4 counts visits from AI assistants separately from organic search. ${comp?'The previous period had '+compact(gaData.prev[3])+' sessions.':'This channel was not reported separately in 2025.'}</p>
+  <div id="ga4ai"></div>
 `;
   }else{
   body+=`<h3>Google AI Overviews and AI Mode</h3><div class="big">${count(ai)} clicks ${comp?tag(delta(ai,wasAI)):''}</div><p>${dec(100*ai/total(now).clicks)}% of all Google clicks came from AI results, with ${count(total(now).aiImpressions)} impressions. ${comp?'The previous period had '+count(wasAI)+' clicks.':'No 2025 comparison is available.'}</p>
   <h3>AI assistant referrals</h3><div class="big">${compact(gaData.curr[3])} sessions ${comp?tag(gaData.aiChange):''}</div><p>GA4 counts visits from AI assistants separately from organic search. ${comp?'The previous period had '+compact(gaData.prev[3])+' sessions.':'This channel was not reported separately in 2025.'}</p>
+  <div id="ga4ai"></div>
   <h3>Google AI clicks by page type</h3>`;
   for(const field of ['aiTypes','aiCountries']){
    if(field==='aiCountries')body+='<h3>Top countries for Google AI clicks</h3>';
@@ -367,6 +369,7 @@ function detail(name){
  }
  if($('csv'))$('csv').onclick=()=>copyCSV();
  modal.showModal();modal.scrollTop=0;
+ if($('ga4ai')&&typeof Ga4!=='undefined')Ga4.mount($('ga4ai'));
 }
 function copyCSV(){
  const r=[['Best Student Halls',period(now),period(old)],['Data to '+datestr(now.end)+(live?' (GA4 saved to 12 Dec 2026)':''),'GA4 channel counts are rounded.','Blank means unavailable.'],[],['Google Search Console','Current','Comparison','Change']];
