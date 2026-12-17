@@ -354,3 +354,5 @@ body.nofull{overflow:hidden}
 @media(max-width:760px){.tools{flex-wrap:wrap;min-width:0;max-width:100%}.livebar{flex-wrap:wrap;min-width:0}}
 
 #picktotal{font-size:.82rem;color:var(--muted);padding-top:12px;border-top:1px solid var(--line)}#picktotal:empty{display:none}#picktotal b{color:var(--ink,inherit)}#picktotal:not(:empty)+#extra{border-top:none;padding-top:8px}
+
+#types td small.pct,#countries td small.pct{display:block;font-size:.74rem;font-weight:500;opacity:.8;margin-top:1px}
