@@ -390,3 +390,6 @@ dialog::backdrop{transition:opacity .22s ease-out}
 @media(hover:hover) and (pointer:fine){tbody tr{transition:background-color .12s}tbody tr:hover{background:#f6f9f8}}
 @media(prefers-reduced-motion:reduce){.boot #viewTraffic>*,.mini i,#graph.draw svg{animation:none!important}}
 h1{font-weight:600;letter-spacing:-.03em}
+@font-face{font-family:Newsreader;src:url(Newsreader500.woff2) format('woff2');font-weight:500;font-display:swap}
+h1,#viewAuthority h1,.autitle{font-family:Newsreader,Georgia,serif;font-weight:500;letter-spacing:-.02em;font-size:clamp(2.1rem,2.9vw,2.6rem);line-height:1.12}
+.val strong{font-size:2.15rem}
