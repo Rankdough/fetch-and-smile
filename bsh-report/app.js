@@ -148,7 +148,8 @@ function drawGraph(){
  const bottom=rev?Math.max(1,Math.floor(floor/step)*step):Math.floor(floor/step)*step;
  const end=bottom+step*Math.max(3,Math.ceil((high-bottom)/step));
  const x0=key==='ctr'?49:key.toLowerCase().includes('impressions')?46:34,x1=w-8,y0=11,y1=h-29;
- const x=i=>x0+(x1-x0)*i/(curr.length-1);
+ const gap=w<500?8:18,xa=x0+gap,xb=x1-gap;
+ const x=i=>xa+(xb-xa)*i/(curr.length-1);
  const y=v=>y0+(y1-y0)*(rev?(v-bottom):(end-v))/(end-bottom);
  const points=data=>data.map((d,i)=>[x(i),y(d[key])]);
  const path=curve(points(curr));let content='';
@@ -162,7 +163,7 @@ function drawGraph(){
   const idx=Math.round(i*(curr.length-1)/(nx-1));
   content+=`<text x="${x(idx)}" y="${h-5}" text-anchor="${!i?'start':i===nx-1?'end':'middle'}">${graphData.long?new Date(curr[idx].date+'T00:00:00Z').toLocaleDateString('en-GB',{month:'short',year:'2-digit',timeZone:'UTC'}):datestr(curr[idx].date,false)}</text>`;
  }
- el.innerHTML=`<svg viewBox="0 0 ${w} ${h}" aria-hidden="true"><defs><linearGradient id="area" x2="0" y2="100%"><stop stop-color="#059974" stop-opacity=".17"/><stop offset="1" stop-color="#059974" stop-opacity=".015"/></linearGradient></defs>${content}<path d="${path}L${x1} ${y1}H${x0}Z" fill="url(#area)"/>${comp.length?`<path d="${curve(points(comp))}" stroke="#97a6bc" stroke-width="2.1" stroke-dasharray="5 6" stroke-linecap="round" fill="none"/>`:''}<path d="${path}" stroke="#078365" stroke-width="2.65" fill="none" stroke-linecap="round"/><circle cx="${x1}" cy="${y(curr.at(-1)[key])}" r="4" fill="#078365" stroke="white" stroke-width="1.6"/><g id="cross"></g></svg><div class="tip" id="tip" hidden aria-live="polite"></div>`;
+ el.innerHTML=`<svg viewBox="0 0 ${w} ${h}" aria-hidden="true"><defs><linearGradient id="area" x2="0" y2="100%"><stop stop-color="#059974" stop-opacity=".17"/><stop offset="1" stop-color="#059974" stop-opacity=".015"/></linearGradient></defs>${content}<path d="${path}L${xb} ${y1}H${xa}Z" fill="url(#area)"/>${comp.length?`<path d="${curve(points(comp))}" stroke="#97a6bc" stroke-width="2.1" stroke-dasharray="5 6" stroke-linecap="round" fill="none"/>`:''}<path d="${path}" stroke="#078365" stroke-width="2.65" fill="none" stroke-linecap="round"/><circle cx="${x1}" cy="${y(curr.at(-1)[key])}" r="4" fill="#078365" stroke="white" stroke-width="1.6"/><g id="cross"></g></svg><div class="tip" id="tip" hidden aria-live="polite"></div>`;
  let idx=curr.length-1;
  function show(i){
   idx=Math.max(0,Math.min(curr.length-1,i));
@@ -173,7 +174,7 @@ function drawGraph(){
   tip.style.left=Math.max(0,Math.min(w-tip.offsetWidth,xx>w*.5?xx-tip.offsetWidth-12:xx+12))+'px';tip.style.top='8px';
  }
  const hide=()=>{$('cross').innerHTML='';$('tip').hidden=true};
- el.onpointermove=el.onpointerdown=e=>show(Math.round((e.clientX-el.getBoundingClientRect().left-x0)*(curr.length-1)/(x1-x0)));
+ el.onpointermove=el.onpointerdown=e=>show(Math.round((e.clientX-el.getBoundingClientRect().left-xa)*(curr.length-1)/(xb-xa)));
  el.onpointerleave=el.onblur=hide;el.onfocus=()=>{if(el.matches(':focus-visible'))show(idx)};
  el.onkeydown=e=>{if(['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();show(idx+(e.key==='ArrowRight'?1:-1))}else if(e.key==='Escape')hide()};
 }
