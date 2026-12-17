@@ -135,8 +135,10 @@ function trend(){
   return `<button data-sub="${metric}" aria-pressed="${key===metric}" title="${tip}"><span>${k==='ai'?icon('spark'):''}${name}</span><b>${k.toLowerCase().includes('impressions')?compact(a[k]):fmt(a[k],k)}</b>${d==null&&k==='aiImpressions'?'':`<small class="${tone(d)}">${diff}</small>`}</button>`;
  }).join('');
  if($('picktotal'))$('picktotal').innerHTML=picked(s)&&!isAI?`Totals for <b>${pickName(s)}</b> · ${period(now)} · ${state.cmp==='yoy'?'vs last year':'vs previous period'}`:'';
+ graphFresh=true;
  drawGraph();
 }
+let graphFresh=false;
 function drawGraph(){
  if(!graphData)return;
  const {key,curr,comp}=graphData,el=$('graph'),w=el.clientWidth,h=el.clientHeight;
@@ -163,6 +165,7 @@ function drawGraph(){
   const idx=Math.round(i*(curr.length-1)/(nx-1));
   content+=`<text x="${x(idx)}" y="${h-5}" text-anchor="${!i?'start':i===nx-1?'end':'middle'}">${graphData.long?new Date(curr[idx].date+'T00:00:00Z').toLocaleDateString('en-GB',{month:'short',year:'2-digit',timeZone:'UTC'}):datestr(curr[idx].date,false)}</text>`;
  }
+ if(graphFresh){graphFresh=false;el.classList.remove('draw');void el.offsetWidth;el.classList.add('draw')}
  el.innerHTML=`<svg viewBox="0 0 ${w} ${h}" aria-hidden="true"><defs><linearGradient id="area" x2="0" y2="100%"><stop stop-color="#059974" stop-opacity=".17"/><stop offset="1" stop-color="#059974" stop-opacity=".015"/></linearGradient></defs>${content}<path d="${path}L${xb} ${y1}H${xa}Z" fill="url(#area)"/>${comp.length?`<path d="${curve(points(comp))}" stroke="#97a6bc" stroke-width="2.1" stroke-dasharray="5 6" stroke-linecap="round" fill="none"/>`:''}<path d="${path}" stroke="#078365" stroke-width="2.65" fill="none" stroke-linecap="round"/><circle cx="${xb}" cy="${y(curr.at(-1)[key])}" r="4" fill="#078365" stroke="white" stroke-width="1.6"/><g id="cross"></g></svg><div class="tip" id="tip" hidden aria-live="polite"></div>`;
  let idx=curr.length-1;
  function show(i){
