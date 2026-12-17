@@ -123,17 +123,18 @@ function trend(){
    }
   }else Live.loadLong(state.span,s).then(ok=>{if(ok&&state.scope===s)trend()});
  }
- const keys=key==='clicks'?['impressions','ctr','ai']:key==='position'?['clicks','impressions','position']:key==='impressions'?['clicks','impressions','ctr']:key==='ctr'?['clicks','impressions','ctr']:['clicks','ai','aiImpressions'];
+ const keys=picked(s)&&!isAI?['clicks','impressions','ctr']:key==='clicks'?['impressions','ctr','ai']:key==='position'?['clicks','impressions','position']:key==='impressions'?['clicks','impressions','ctr']:key==='ctr'?['clicks','impressions','ctr']:['clicks','ai','aiImpressions'];
  const A0=a,B0=b;
  $('extra').innerHTML=keys.map(k=>{
   const name={clicks:'Clicks',impressions:'Impressions',ctr:'Avg. CTR',ai:'Google AI clicks',position:'Avg. position',aiImpressions:'AI impressions'}[k];
   const [a,b]=k.startsWith('ai')?[aiA,aiB]:[A0,B0];
-  const d=k==='position'?b[k]-a[k]:k==='ctr'?a[k]-b[k]:delta(a[k],b[k]);
-  const diff=a.ai==null&&k.startsWith('ai')?'Not available':d==null?dec(100*a.ai/a.clicks)+'% of clicks':signed(d,x=>dec(x,k==='ctr'?2:1))+(k==='position'?' places':k==='ctr'?' pp':'%');
+  const d0=k==='position'?b[k]-a[k]:k==='ctr'?(b.impressions?a[k]-b[k]:null):delta(a[k],b[k]),d=d0==null||isNaN(d0)?null:d0;
+  const diff=a.ai==null&&k.startsWith('ai')?'Not available':d==null&&!k.startsWith('ai')?(a[k]?'New':'No data'):d==null?dec(100*a.ai/a.clicks)+'% of clicks':signed(d,x=>dec(x,k==='ctr'?2:1))+(k==='position'?' places':k==='ctr'?' pp':'%');
   const metric=k;
   const tip=(s==='noBlog'&&k==='ctr')?'CTR uses '+count(daily(now,s).reduce((s,v)=>s+v.filtered,0))+' clicks from the direct page filter. See Data sources.':(name+' · '+fmt(a[k],k)+' vs '+fmt(b[k],k));
   return `<button data-sub="${metric}" aria-pressed="${key===metric}" title="${tip}"><span>${k==='ai'?icon('spark'):''}${name}</span><b>${k.toLowerCase().includes('impressions')?compact(a[k]):fmt(a[k],k)}</b>${d==null&&k==='aiImpressions'?'':`<small class="${tone(d)}">${diff}</small>`}</button>`;
  }).join('');
+ if($('picktotal'))$('picktotal').innerHTML=picked(s)&&!isAI?`Totals for <b>${pickName(s)}</b> · ${period(now)} · ${state.cmp==='yoy'?'vs last year':'vs previous period'}`:'';
  drawGraph();
 }
 function drawGraph(){
