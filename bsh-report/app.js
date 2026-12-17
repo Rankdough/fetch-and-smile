@@ -194,7 +194,7 @@ function renderChannels(){
  const vals=[...a.slice(0,4),sum(a.slice(4))],was=[...b.slice(0,4),sum(b.slice(4))],colours=['#108369','#7093d2','#e1aa54','#9876ce','#bbcacd'];
  $('channels').innerHTML=`<div class="gaheadline"><strong class="big">≈${compact(all)}</strong>${tag(delta(all,then),'%',0)}</div><span class="meta">GA4 sessions ${state.cmp==='yoy'?'vs last year':'vs previous period'}, ≈${compact(then)}${live?' · saved to 12 Dec':''} ${state.cmp==='yoy'?'<button class="verify" data-dialog="tracking" aria-label="Check tracking" title="Check tracking">'+icon('info')+'Check tracking</button>':''}</span>
  <div class="stack" aria-hidden="true">${vals.map((v,i)=>`<i style="flex:${v};background:${colours[i]}"></i>`).join('')}</div>
- ${['Organic search','Direct','Paid search','AI assistants','Other channels'].map((l,i)=>`<div class="gaitem"><i class="dot" style="background:${colours[i]}"></i>${i===3?`<button data-dialog="ai">${l}${icon('info')}</button>`:l}<b>${compact(vals[i])}</b><em class="${was[i]?tone(vals[i]-was[i]):'muted'}" title="${was[i]?'≈'+compact(was[i])+(state.cmp==='yoy'?' last year':' in the previous period'):'Not reported in the comparison period'}">${was[i]?signed(delta(vals[i],was[i]),v=>count(v)+'%'):vals[i]?'New':'0%'}</em><span>${dec(100*vals[i]/all)}%</span></div>`).join('')}`;
+ ${['Organic search','Direct','Paid search','AI assistants','Other channels'].map((l,i)=>`<div class="gaitem"><i class="dot" style="background:${colours[i]}"></i>${i===3?`<button data-dialog="ai">${l}${icon('info')}</button>`:`<button data-dialog="ga:${l}" title="See the daily chart">${l}</button>`}<b>${compact(vals[i])}</b><em class="${was[i]?tone(vals[i]-was[i]):'muted'}" title="${was[i]?'≈'+compact(was[i])+(state.cmp==='yoy'?' last year':' in the previous period'):'Not reported in the comparison period'}">${was[i]?signed(delta(vals[i],was[i]),v=>count(v)+'%'):vals[i]?'New':'0%'}</em><span>${dec(100*vals[i]/all)}%</span></div>`).join('')}`;
  $('aisub').textContent=(total(now).ai==null?'Google AI clicks in snapshot only':count(total(now).ai)+' Google AI clicks')+' · '+compact(a[3])+' AI assistant sessions';
  $('querysub').textContent='Compare clicks for '+old.queries.length+' search terms';
 }
@@ -304,7 +304,7 @@ const wrapTable=t=>'<div class="overflow">'+t+'</div>';
 function detail(name){
  const ai=total(now).ai,wasAI=total(prior).ai,comp=state.cmp==='prev';
  let title,body=`<p>${reportPeriod}</p>`;
- if(name==='notes'){
+ if(name.startsWith('ga:')){title=name.slice(3)+', daily GA4 sessions';body='<div id="ga4ai" data-ch="'+esc(name.slice(3))+'"></div>'}else if(name==='notes'){
   title='Data sources';
   body+=`<h3>Google Search Console</h3>
   <p>Finalised web search data for beststudenthalls.com through ${datestr(now.end)}. Each comparison uses the same dates last year or the same number of days immediately before the selected period.</p>
